@@ -1,0 +1,3449 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcard &amp; Kiểm Tra Thông Minh — Trợ Lý Học Tập Đa Năng</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Phông chữ chuẩn giao diện & chống tràn ngang trên thiết bị di động */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: clip;
+    }
+    .perspective-1200 {
+      perspective: 1200px;
+    }
+    .preserve-3d {
+      transform-style: preserve-3d;
+    }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .rotate-y-180 {
+      transform: rotateY(180deg);
+    }
+    .card-flip-inner {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.7; }
+      70% { transform: scale(1.08); opacity: 0; }
+      100% { transform: scale(1.08); opacity: 0; }
+    }
+    .speaking-ring::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 9999px;
+      border: 2px solid currentColor;
+      animation: pulseRing 1.3s infinite;
+    }
+    /* Giữ phần đầu trên di động gọn gàng chỉ với hàng trên và thanh trượt ngang */
+    @media (max-width: 1023px) {
+      header > div > :not(:first-child):not(#mobileNavBar) {
+        display: none !important;
+      }
+      main > :not(#loginRequiredGate):not(#authenticatedContentWrapper) {
+        display: none !important;
+      }
+      #authenticatedContentWrapper > :not(.tab-panel):not(#activeUserInfoBar):not(#ownerTopConsole) {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col selection:bg-indigo-100 selection:text-indigo-900 overflow-x-clip">
+  <!-- Toast Notification Banner -->
+  <div id="toastBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] max-w-[92vw] w-fit px-4 py-2.5 rounded-2xl bg-slate-900 text-white shadow-xl border border-slate-700 flex items-center gap-2 text-xs font-bold">
+    <span id="toastIcon">✨</span>
+    <span id="toastMessage">Thông báo</span>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-xs w-full">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-2">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <!-- Brand & Avatar -->
+        <div class="flex items-center gap-2 min-w-0 flex-1 sm:flex-initial">
+          <button id="btnOpenAvatarPicker" type="button" title="Đổi avatar hoạt hình hoặc tài khoản" class="relative w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 flex items-center justify-center shrink-0 transition cursor-pointer overflow-hidden">
+            <span id="headerAvatarIcon" class="text-xl sm:text-2xl leading-none select-none">🦊</span>
+          </button>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5">
+              <span class="font-extrabold text-xs sm:text-base tracking-tight text-slate-900 truncate">VocabFlow Studio</span>
+              <span id="userSessionBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200 shrink-0">
+                Chưa đăng nhập
+              </span>
+            </div>
+            <p id="headerSubtitle" class="hidden sm:block text-[11px] text-slate-500 truncate">
+              Đăng nhập tài khoản để mở khóa nội dung học &amp; kiểm tra
+            </p>
+          </div>
+        </div>
+
+        <!-- Right Quick Action Buttons -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btnQuickGrantOwner" type="button" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold shadow-xs cursor-pointer">
+            <span>+ Cấp TK</span>
+          </button>
+          <button id="btnOpenAuth" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] sm:text-xs font-bold shadow-xs cursor-pointer">
+            <span id="btnAuthLabel">Đăng nhập</span>
+          </button>
+          <button id="btnOpenFullAuthModal" type="button" title="Mở hộp thoại tài khoản & avatar" class="px-2 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] sm:text-xs font-bold cursor-pointer">
+            Avatar
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop / Large Screen Tab Bar -->
+      <nav id="desktopNavBar" aria-label="Điều hướng chính" class="hidden lg:flex items-center gap-1.5 bg-slate-100 p-1 rounded-2xl mt-2.5 overflow-x-auto no-scrollbar">
+        <button type="button" data-tab="create" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer bg-white text-indigo-700 shadow-xs">
+          ✏️ Tạo &amp; Quản lý thẻ
+        </button>
+        <button type="button" data-tab="study" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer text-slate-600 hover:text-slate-900">
+          🃏 Học Flashcard 3D
+        </button>
+        <button type="button" data-tab="quiz" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer text-slate-600 hover:text-slate-900">
+          📝 Kiểm tra
+        </button>
+        <button type="button" data-tab="reminders" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer text-slate-600 hover:text-slate-900 inline-flex items-center gap-1.5">
+          <span>⏰ Nhắc nhở</span>
+          <span id="reminderBadgeCount" class="px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-800 text-[10px] font-extrabold">0</span>
+        </button>
+        <button type="button" data-tab="progress" class="nav-tab px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer text-slate-600 hover:text-slate-900">
+          📊 Tiến trình
+        </button>
+        <button id="navTabAccounts" type="button" data-tab="accounts" class="nav-tab hidden px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition cursor-pointer text-amber-800 hover:bg-amber-50">
+          👑 Quản lý tài khoản
+        </button>
+      </nav>
+
+      <!-- Mobile / Small Screen Horizontal Tab Bar -->
+      <div id="mobileNavBar" class="flex lg:hidden items-center gap-1.5 mt-2 overflow-x-auto no-scrollbar pb-0.5">
+        <button type="button" data-tab="create" class="nav-tab px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer bg-indigo-600 text-white">
+          ✏️ Tạo thẻ
+        </button>
+        <button type="button" data-tab="study" class="nav-tab px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer bg-slate-100 text-slate-700">
+          🃏 Học 3D
+        </button>
+        <button type="button" data-tab="quiz" class="nav-tab px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer bg-slate-100 text-slate-700">
+          📝 Kiểm tra
+        </button>
+        <button type="button" data-tab="reminders" class="nav-tab px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer bg-slate-100 text-slate-700">
+          ⏰ Nhắc nhở
+        </button>
+        <button type="button" data-tab="progress" class="nav-tab px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer bg-slate-100 text-slate-700">
+          📊 Tiến trình
+        </button>
+        <button id="mobileNavTabAccounts" type="button" data-tab="accounts" class="nav-tab hidden px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer bg-amber-100 text-amber-900">
+          👑 Tài khoản
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 space-y-4 sm:space-y-5">
+    <!-- Gate When Not Logged In -->
+    <section id="loginRequiredGate" class="max-w-md mx-auto bg-white rounded-3xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-4">
+      <div class="text-center space-y-1.5">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-200 text-2xl flex items-center justify-center mx-auto">
+          🔒
+        </div>
+        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Đăng Nhập Để Truy Cập Trang Web</h1>
+        <p class="text-xs text-slate-500">Vui lòng nhập tài khoản và mật khẩu được cấp để mở khóa toàn bộ nội dung học và kiểm tra.</p>
+      </div>
+
+      <form id="quickLoginForm" class="space-y-3">
+        <div id="quickLoginFeedback" class="text-xs font-bold text-rose-600 min-h-[16px]"></div>
+        <div>
+          <label for="quickUsername" class="block text-xs font-bold text-slate-700 mb-1">Tên đăng nhập</label>
+          <input id="quickUsername" type="text" required autocomplete="username" placeholder="Nhập tên đăng nhập..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="quickPassword" class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
+          <div class="flex items-center gap-2">
+            <input id="quickPassword" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <button id="btnToggleQuickPassword" type="button" class="px-3 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer shrink-0">
+              Hiện
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow transition cursor-pointer">
+          Mở khóa nội dung trang web
+        </button>
+      </form>
+
+      <div class="text-center pt-1">
+        <button id="btnGateOpenModal" type="button" class="text-xs font-bold text-indigo-600 hover:underline cursor-pointer">
+          Mở cửa sổ đăng nhập &amp; chọn avatar
+        </button>
+      </div>
+    </section>
+
+    <!-- Authenticated Workspace -->
+    <div id="authenticatedContentWrapper" class="hidden space-y-3.5 sm:space-y-5">
+      <!-- Active Session Bar -->
+      <div id="activeUserInfoBar" class="hidden flex-wrap items-center justify-between gap-2 bg-white rounded-2xl border border-slate-200 px-3 sm:px-4 py-2 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="activeBarAvatar" class="text-lg sm:text-xl leading-none shrink-0">🦊</span>
+          <div class="flex flex-wrap items-center gap-1.5 min-w-0">
+            <span class="hidden sm:inline text-xs text-slate-500">Đang đăng nhập:</span>
+            <span id="activeUsernameDisplay" class="text-xs sm:text-sm font-extrabold text-slate-900 truncate"></span>
+            <span id="activeRoleBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <button id="btnActiveBarGrant" type="button" class="hidden px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold cursor-pointer">
+            + Cấp TK
+          </button>
+          <button id="btnOpenManageAccountsTab" type="button" class="hidden px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 text-[11px] font-bold cursor-pointer">
+            Quản lý TK
+          </button>
+          <button id="btnLogout" type="button" class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
+            Đăng xuất
+          </button>
+        </div>
+      </div>
+
+      <!-- Owner Quick Grant Bar -->
+      <div id="ownerTopConsole" class="hidden bg-amber-50/90 border border-amber-200 rounded-2xl p-3 sm:p-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <p class="text-xs font-extrabold text-amber-950">👑 Cấp tài khoản nhanh cho người dùng</p>
+          <button id="btnToggleOwnerQuickForm" type="button" class="sm:hidden text-[11px] font-extrabold text-amber-900 underline cursor-pointer">
+            Thu gọn / Mở
+          </button>
+        </div>
+        <form id="ownerTopGrantForm" class="hidden sm:grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input id="ownerTopNewUser" type="text" required placeholder="Tên tài khoản người dùng..." class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-semibold text-slate-900" />
+          <input id="ownerTopNewPass" type="text" required placeholder="Mật khẩu cấp cho người dùng..." class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-semibold text-slate-900" />
+          <select id="ownerTopNewAvatar" class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-semibold text-slate-900"></select>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
+            Tạo tài khoản người dùng
+          </button>
+        </form>
+      </div>
+
+      <!-- TAB 1: CREATE & MANAGE CARDS / FOLDERS / FILES / DECKS -->
+      <section id="panel-create" class="tab-panel space-y-4 sm:space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
+          <!-- Main Column: Create Flashcard -->
+          <div class="lg:col-span-8 order-1 lg:order-2 space-y-4 sm:space-y-5">
+            <div class="bg-white rounded-3xl shadow-xs border border-slate-200/90 p-4 sm:p-6 space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900">✨ Tạo Flashcard Từ Vựng Mới</h2>
+                  <p class="text-[11px] sm:text-xs text-slate-500">Gợi ý phiên âm Anh-Anh (Oxford &amp; Cambridge) &amp; đọc giọng UK</p>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] font-bold">
+                  <a id="linkOxfordDict" href="https://www.oxfordlearnersdictionaries.com/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100">
+                    Oxford
+                  </a>
+                  <a id="linkCambridgeDict" href="https://dictionary.cambridge.org/dictionary/english/" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100">
+                    Cambridge
+                  </a>
+                </div>
+              </div>
+
+              <form id="createCardForm" class="space-y-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div>
+                    <label for="cardTargetFile" class="block text-[11px] font-bold text-slate-700 mb-1">Tệp lưu thẻ</label>
+                    <select id="cardTargetFile" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"></select>
+                  </div>
+                  <div>
+                    <label for="cardTargetDeck" class="block text-[11px] font-bold text-slate-700 mb-1">Bộ từ vựng</label>
+                    <select id="cardTargetDeck" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold"></select>
+                  </div>
+                  <div>
+                    <label for="cardTargetWeek" class="block text-[11px] font-bold text-slate-700 mb-1">Tuần chủ đề</label>
+                    <select id="cardTargetWeek" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold">
+                      <option value="">Không gắn tuần</option>
+                      <option value="week1">Tuần 1-Family Life &amp; Daily Routine</option>
+                      <option value="week2">Tuần 2-Humans &amp; The Environment</option>
+                      <option value="week3">Tuần 3-Music &amp; Community</option>
+                      <option value="week4">Tuần 4-For A Better Community</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="cardFront" class="block text-xs font-bold text-slate-700 mb-1">Từ / Cụm từ tiếng Anh *</label>
+                    <div class="flex items-center gap-1.5">
+                      <input id="cardFront" type="text" required placeholder="VD: household chore, schedule..." class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                      <button id="btnSpeakPreviewEn" type="button" class="px-2.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold cursor-pointer shrink-0">
+                        🔊 UK
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label for="cardIpa" class="block text-xs font-bold text-slate-700 mb-1">Phiên âm IPA (Anh-Anh)</label>
+                    <input id="cardIpa" type="text" placeholder="VD: /ˈʃed.juːl/ (UK)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                  </div>
+                </div>
+
+                <!-- UK IPA Suggestions Box -->
+                <div class="rounded-2xl bg-indigo-50/70 border border-indigo-200/80 p-2.5 space-y-1.5">
+                  <p id="ukIpaStatusText" class="text-[11px] font-semibold text-indigo-900">
+                    Nhập từ vựng tiếng Anh ở ô trên để xem gợi ý phiên âm chuẩn Anh-Anh.
+                  </p>
+                  <div id="ukIpaSuggestionChips" class="flex flex-wrap gap-1.5"></div>
+                </div>
+
+                <div>
+                  <label for="cardBack" class="block text-xs font-bold text-slate-700 mb-1">Nghĩa tiếng Việt *</label>
+                  <input id="cardBack" type="text" required placeholder="VD: thời khóa biểu, lịch trình..." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label for="cardExample" class="block text-xs font-bold text-slate-700 mb-1">Câu ví dụ (tùy chọn)</label>
+                    <input id="cardExample" type="text" placeholder="VD: My study schedule is busy this week." class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                  </div>
+                  <div>
+                    <label for="cardNote" class="block text-xs font-bold text-slate-700 mb-1">Mẹo ghi nhớ (tùy chọn)</label>
+                    <input id="cardNote" type="text" placeholder="VD: Nhấn âm 1 /ˈʃed.juːl/" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs" />
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <label class="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-600 cursor-pointer">
+                    <input id="docxFileInput" type="file" accept=".docx,.txt" class="hidden" />
+                    <span class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
+                      📎 Nhập .txt/.docx
+                    </span>
+                  </label>
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow cursor-pointer">
+                    + Lưu Flashcard
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <!-- Secondary Column: Folders, Files & Decks Tree -->
+          <div class="lg:col-span-4 order-2 lg:order-1 bg-white rounded-3xl shadow-xs border border-slate-200/90 p-4 sm:p-5 space-y-3.5">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900">🗂️ Thư Mục, Tệp &amp; Bộ Thẻ</h2>
+                <p class="text-[11px] text-slate-500">Tạo mới, đổi tên hoặc chuyển vị trí</p>
+              </div>
+              <span id="totalFoldersFilesBadge" class="px-2 py-1 rounded-xl bg-slate-100 text-slate-700 text-[10px] sm:text-[11px] font-bold shrink-0"></span>
+            </div>
+
+            <!-- Create Folder Form -->
+            <form id="createFolderForm" class="space-y-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+              <p class="text-[11px] font-extrabold text-slate-700">+ Tạo thư mục mới</p>
+              <div class="flex gap-1.5">
+                <input id="newFolderName" type="text" required placeholder="Tên thư mục..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+                <select id="newFolderCategory" class="px-2 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold">
+                  <option value="flashcard">Flashcard</option>
+                  <option value="quiz">Kiểm tra</option>
+                </select>
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold cursor-pointer shrink-0">
+                  Thêm
+                </button>
+              </div>
+            </form>
+
+            <!-- Create File Form -->
+            <form id="createFileForm" class="space-y-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+              <p class="text-[11px] font-extrabold text-slate-700">+ Tạo tệp mới trong thư mục</p>
+              <select id="targetFolderForFile" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold"></select>
+              <div class="flex gap-1.5">
+                <input id="newFileName" type="text" required placeholder="Tên tệp..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+                <select id="newFileType" class="px-2 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold">
+                  <option value="flashcard">Flashcard</option>
+                  <option value="quiz">Kiểm tra</option>
+                </select>
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0">
+                  Tạo
+                </button>
+              </div>
+            </form>
+
+            <!-- Create Deck Form -->
+            <form id="createDeckForm" class="space-y-2 bg-slate-50 p-2.5 rounded-2xl border border-slate-200/80">
+              <p class="text-[11px] font-extrabold text-slate-700">+ Tạo bộ từ vựng mới</p>
+              <select id="targetFileForDeck" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold"></select>
+              <div class="flex gap-1.5">
+                <input id="newDeckName" type="text" required placeholder="Tên bộ từ vựng..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+                <button type="submit" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer shrink-0">
+                  Thêm bộ
+                </button>
+              </div>
+            </form>
+
+            <!-- Position & Rename Inspector -->
+            <div id="positionEditorBox" class="hidden rounded-2xl border border-amber-300 bg-amber-50 p-3 space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span id="positionEditorTitle" class="font-extrabold text-amber-950 truncate">Chỉnh sửa vị trí</span>
+                <button id="btnClosePositionEditor" type="button" class="text-xs font-bold text-amber-800 hover:text-amber-950 cursor-pointer shrink-0">✕</button>
+              </div>
+              <div id="positionEditorContent" class="space-y-2"></div>
+            </div>
+
+            <!-- Folder / File Tree -->
+            <div id="folderTreeContainer" class="space-y-2 max-h-[300px] overflow-y-auto pr-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Cards Filter & List Placed at the Very End of Create Tab -->
+        <div id="cardsBrowserSection" class="bg-white rounded-3xl shadow-xs border border-slate-200/90 p-4 sm:p-6 space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📚 Tra Cứu &amp; Danh Sách Flashcard</h3>
+              <p class="text-[11px] text-slate-500">Danh sách flashcard cụ thể được ẩn mặc định — nhập từ khóa hoặc chọn tệp/bộ thẻ để hiển thị</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
+              <select id="filterCardsFile" class="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold flex-1 sm:flex-initial"></select>
+              <select id="filterCardsDeck" class="px-2.5 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold flex-1 sm:flex-initial"></select>
+              <input id="searchCardsInput" type="search" placeholder="Tìm từ hoặc nghĩa..." class="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-medium w-full sm:w-44" />
+              <button id="btnClearCardSearchFilter" type="button" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                Ẩn lại
+              </button>
+            </div>
+          </div>
+          <div id="cardsListContainer" class="hidden grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[380px] overflow-y-auto pr-0.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: 3D FLASHCARD STUDY -->
+      <section id="panel-study" class="tab-panel hidden space-y-4 sm:space-y-6">
+        <div class="bg-white rounded-3xl shadow-xs border border-slate-200/90 p-4 sm:p-6 space-y-3.5 sm:space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">🃏 Học Flashcard 3D Tương Tác</h2>
+              <p class="text-[11px] sm:text-xs text-slate-500">Chạm lật thẻ, nghe phát âm Anh-Anh &amp; đánh dấu thuộc từ</p>
+            </div>
+            <div class="grid grid-cols-2 sm:flex flex-wrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+              <select id="studyFilterFile" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800"></select>
+              <select id="studyFilterDeck" class="px-2.5 py-1.5 sm:py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800"></select>
+              <select id="studyFilterWeek" class="col-span-2 sm:col-span-1 px-2.5 py-1.5 sm:py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-800">
+                <option value="all">Tất cả tuần</option>
+                <option value="week1">Tuần 1-Family Life &amp; Daily Routine (30 từ)</option>
+                <option value="week2">Tuần 2-Humans &amp; The Environment (30 từ)</option>
+                <option value="week3">Tuần 3-Music &amp; Community (30 từ)</option>
+                <option value="week4">Tuần 4-For A Better Community (30 từ)</option>
+              </select>
+              <button id="btnShuffleStudy" type="button" class="col-span-2 sm:col-span-1 px-3 py-1.5 sm:py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition cursor-pointer">
+                🔀 Trộn thẻ
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs font-semibold text-slate-600 bg-slate-50 px-3.5 py-2 rounded-2xl border border-slate-200/70">
+            <span id="studyProgressCounter">Thẻ 0 / 0</span>
+            <span id="studyCurrentDeckLabel" class="text-indigo-700 font-bold truncate ml-2"></span>
+          </div>
+
+          <!-- 3D Card Stage -->
+          <div class="perspective-1200 max-w-2xl mx-auto py-1">
+            <div id="flashcard3D" class="card-flip-inner preserve-3d relative min-h-[245px] sm:min-h-[320px] w-full cursor-pointer">
+              <!-- Front Face -->
+              <div class="backface-hidden absolute inset-0 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white rounded-3xl p-5 sm:p-8 shadow-lg flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="cardFrontBadge" class="px-2.5 py-1 rounded-full bg-white/15 text-[10px] sm:text-[11px] font-bold tracking-wide">Mặt trước • Anh-Anh</span>
+                  <button id="btnSpeakCardFront" type="button" class="relative px-3 py-1 rounded-full bg-white text-indigo-800 hover:bg-indigo-50 text-xs font-extrabold shadow-xs transition cursor-pointer">
+                    🔊 Đọc (UK)
+                  </button>
+                </div>
+                <div class="text-center my-auto space-y-1.5 px-1">
+                  <h3 id="studyFrontWord" class="text-xl sm:text-4xl font-extrabold tracking-tight">Chọn bộ thẻ để bắt đầu</h3>
+                  <p id="studyFrontIpa" class="text-xs sm:text-base text-indigo-100 font-medium"></p>
+                  <p id="studyFrontExample" class="text-[11px] sm:text-sm text-indigo-100/90 italic max-w-lg mx-auto line-clamp-2"></p>
+                </div>
+                <div class="text-center text-[11px] text-indigo-200 font-medium">
+                  Nhấn vào thẻ để xem nghĩa tiếng Việt
+                </div>
+              </div>
+
+              <!-- Back Face -->
+              <div class="backface-hidden rotate-y-180 absolute inset-0 bg-white text-slate-900 border-2 border-indigo-200 rounded-3xl p-5 sm:p-8 shadow-lg flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[10px] sm:text-[11px] font-bold">Mặt sau • Nghĩa &amp; Ghi nhớ</span>
+                  <button id="btnSpeakCardBack" type="button" class="px-3 py-1 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition cursor-pointer">
+                    🔊 Nghe lại từ
+                  </button>
+                </div>
+                <div class="text-center my-auto space-y-2 px-1">
+                  <p id="studyBackMeaning" class="text-lg sm:text-3xl font-extrabold text-slate-900"></p>
+                  <p id="studyBackNote" class="text-xs sm:text-sm text-slate-600 bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2 max-w-lg mx-auto hidden"></p>
+                </div>
+                <div class="text-center text-[11px] text-slate-400 font-medium">
+                  Nhấn vào thẻ để quay lại mặt trước
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Study Controls -->
+          <div class="grid grid-cols-2 sm:flex flex-wrap items-center justify-center gap-2 pt-1">
+            <button id="btnPrevCard" type="button" class="px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition cursor-pointer">
+              ← Thẻ trước
+            </button>
+            <button id="btnNextCard" type="button" class="px-3.5 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition cursor-pointer">
+              Thẻ tiếp →
+            </button>
+            <button id="btnFlipCard" type="button" class="col-span-2 sm:col-span-1 px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow transition cursor-pointer">
+              🔄 Lật thẻ
+            </button>
+            <button id="btnMarkHard" type="button" class="px-3.5 py-2 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition cursor-pointer">
+              😅 Chưa thuộc
+            </button>
+            <button id="btnMarkEasy" type="button" class="px-3.5 py-2 rounded-2xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold transition cursor-pointer">
+              ✅ Đã thuộc
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: QUIZ / TESTING -->
+      <section id="panel-quiz" class="tab-panel hidden space-y-4 sm:space-y-6">
+        <div class="bg-white rounded-3xl shadow-xs border border-slate-200/90 p-4 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">📝 Kiểm Tra Từ Vựng</h2>
+              <p class="text-[11px] sm:text-xs text-slate-500">Trắc nghiệm, Nối cặp, Tự luận • Không thoát giao diện khi làm bài</p>
+            </div>
+            <div id="quizTimerDisplay" class="px-3 py-1.5 rounded-2xl bg-slate-900 text-white font-mono text-xs sm:text-sm font-extrabold shrink-0">
+              ⏱ 08:00
+            </div>
+          </div>
+
+          <!-- Quiz Setup Panel -->
+          <div id="quizSetupPanel" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 bg-slate-50 p-3.5 sm:p-4 rounded-2xl border border-slate-200/80">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Chọn tệp kiểm tra</label>
+              <select id="quizSourceFile" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Chọn bộ từ vựng</label>
+              <select id="quizSourceDeck" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Dạng bài tập</label>
+              <select id="quizModeSelect" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800">
+                <option value="mcq">Trắc nghiệm (4 đáp án)</option>
+                <option value="match">Nối cặp từ &amp; nghĩa</option>
+                <option value="essay">Tự luận (Gõ từ tiếng Anh)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Số câu &amp; Thời gian</label>
+              <select id="quizPresetSelect" class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-800">
+                <option value="10:480">10 câu - 8 phút</option>
+                <option value="20:960">20 câu - 16 phút</option>
+                <option value="30:1440">30 câu - 24 phút</option>
+                <option value="40:1920">40 câu - 32 phút</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4 flex flex-wrap items-center justify-between gap-2 pt-1">
+              <p class="text-[11px] text-rose-700 font-semibold">
+                ⚠️ Rời giao diện làm bài (chuyển tab, thoát trang hoặc hủy) sẽ hủy kết quả hiện tại.
+              </p>
+              <button id="btnStartQuiz" type="button" class="w-full sm:w-auto px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow transition cursor-pointer">
+                🚀 Bắt đầu làm bài
+              </button>
+            </div>
+          </div>
+
+          <!-- Active Quiz Stage -->
+          <div id="quizActiveStage" class="hidden space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50 border border-indigo-200 rounded-2xl px-3.5 py-2.5 text-xs">
+              <span id="quizProgressLabel" class="font-extrabold text-indigo-950">Câu 1 / 10</span>
+              <span id="quizLiveScoreLabel" class="font-bold text-indigo-800">Đúng hiện tại: 0 / 10</span>
+              <button id="btnCancelQuiz" type="button" class="px-2.5 py-1 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer">
+                Hủy bài
+              </button>
+            </div>
+            <div id="quizQuestionContainer" class="space-y-3"></div>
+            <div class="flex items-center justify-between gap-2 pt-2">
+              <button id="btnPrevQuizQ" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                ← Câu trước
+              </button>
+              <div class="flex items-center gap-2">
+                <button id="btnNextQuizQ" type="button" class="px-3.5 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 text-xs font-bold cursor-pointer">
+                  Câu sau →
+                </button>
+                <button id="btnSubmitQuiz" type="button" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow cursor-pointer">
+                  Nộp bài kiểm tra
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quiz Result / Void Notice -->
+          <div id="quizResultBox" class="hidden rounded-2xl border p-4 sm:p-5 space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: REMINDERS -->
+      <section id="panel-reminders" class="tab-panel hidden space-y-4 sm:space-y-6">
+        <div class="bg-white rounded-3xl shadow-xs border border-slate-200/90 p-4 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">⏰ Lịch Nhắc Ôn Tập Từ Vựng</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500">Đặt giờ nhắc ôn tập mỗi ngày để ghi nhớ từ vựng lâu hơn</p>
+          </div>
+          <form id="createReminderForm" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
+            <input id="reminderTitle" type="text" required placeholder="Nội dung nhắc (VD: Ôn 30 từ Tuần 1)..." class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-medium" />
+            <input id="reminderTime" type="time" required class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold cursor-pointer">
+              + Thêm lịch nhắc
+            </button>
+          </form>
+          <div id="remindersListContainer" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: PROGRESS -->
+      <section id="panel-progress" class="tab-panel hidden space-y-4 sm:space-y-6">
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border border-slate-200/90 shadow-xs">
+            <p class="text-[11px] sm:text-xs font-semibold text-slate-500">Tổng flashcard</p>
+            <p id="statTotalCards" class="text-xl sm:text-3xl font-extrabold text-indigo-700 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border border-slate-200/90 shadow-xs">
+            <p class="text-[11px] sm:text-xs font-semibold text-slate-500">Đã thuộc</p>
+            <p id="statMasteredCards" class="text-xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+          </div>
+          <div class="bg-white rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 border border-slate-200/90 shadow-xs">
+            <p class="text-[11px] sm:text-xs font-semibold text-slate-500">Bài hợp lệ</p>
+            <p id="statQuizAttempts" class="text-xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl shadow-xs border border-slate-200/90 p-4 sm:p-6 space-y-3">
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">📜 Lịch sử kiểm tra của bạn</h3>
+          <div id="quizHistoryContainer" class="space-y-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- TAB 6: OWNER ACCOUNT & QUIZ PROCESS MANAGEMENT (VISIBLE ONLY TO T.Huonie) -->
+      <section id="panel-accounts" class="tab-panel hidden space-y-4 sm:space-y-6">
+        <div class="bg-white rounded-3xl shadow-xs border border-amber-200 p-4 sm:p-6 space-y-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">👑 Cấp Tài Khoản Người Dùng &amp; Theo Dõi Làm Bài</h2>
+            <p class="text-[11px] sm:text-xs text-slate-500">Dành riêng cho chủ trang web cấp tài khoản và theo dõi làm bài</p>
+          </div>
+
+          <form id="ownerGrantAccountForm" class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 bg-amber-50/70 p-3.5 rounded-2xl border border-amber-200">
+            <input id="grantUsernameInput" type="text" required placeholder="Tên tài khoản mới..." class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-semibold" />
+            <input id="grantPasswordInput" type="text" required placeholder="Mật khẩu mới..." class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-semibold" />
+            <select id="grantAvatarSelect" class="px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs font-semibold"></select>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer">
+              + Cấp tài khoản
+            </button>
+          </form>
+
+          <div class="space-y-2">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Danh sách tài khoản người dùng</h3>
+            <div id="ownerAccountsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
+          </div>
+
+          <div id="ownerResetPasswordBox" class="hidden bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span id="ownerResetPasswordTitle" class="font-extrabold text-indigo-950">Cấp mật khẩu mới cho người dùng</span>
+              <button id="btnCloseResetPasswordBox" type="button" class="text-xs font-bold text-indigo-700 hover:text-indigo-950 cursor-pointer">✕</button>
+            </div>
+            <form id="ownerResetPasswordForm" class="flex flex-col sm:flex-row gap-2">
+              <input id="ownerResetPasswordInput" type="text" required placeholder="Nhập mật khẩu mới cấp cho người dùng..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-indigo-300 text-slate-900 font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold cursor-pointer shrink-0">
+                Xác nhận cấp mật khẩu
+              </button>
+            </form>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <h3 class="text-xs sm:text-sm font-extrabold text-slate-900">Theo dõi quá trình làm bài kiểm tra của người dùng</h3>
+            <div id="ownerQuizMonitorDetailed" class="space-y-2.5 text-xs max-h-[340px] overflow-y-auto pr-0.5"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Auth & Cartoon Avatar Modal -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Tài Khoản &amp; Avatar Hoạt Hình</h3>
+          <p class="text-xs text-slate-500">Đăng nhập tài khoản hoặc chọn avatar hoạt hình cho hồ sơ của bạn</p>
+        </div>
+        <button id="btnCloseAuthModal" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form id="modalLoginForm" class="space-y-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+        <div id="modalLoginErrorAlert" class="hidden px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tên đăng nhập</label>
+          <input id="loginUsername" type="text" required autocomplete="username" placeholder="Nhập tên đăng nhập..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mật khẩu</label>
+          <div class="flex items-center gap-2">
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu..." class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-xs font-semibold" />
+            <button id="btnToggleModalPassword" type="button" class="px-3 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer">
+              Hiện
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow cursor-pointer">
+          Đăng nhập
+        </button>
+      </form>
+
+      <div class="space-y-2">
+        <label class="block text-xs font-bold text-slate-800">Chọn Avatar Hoạt Hình</label>
+        <div id="avatarPickerGrid" class="grid grid-cols-4 sm:grid-cols-6 gap-2"></div>
+      </div>
+
+      <div id="modalOwnerGrantSection" class="hidden space-y-2.5 bg-amber-50 p-3.5 rounded-2xl border border-amber-200">
+        <p class="text-xs font-extrabold text-amber-950">👑 Cấp tài khoản người dùng (Chủ trang web)</p>
+        <form id="modalOwnerGrantForm" class="flex flex-col sm:flex-row gap-2">
+          <input id="modalGrantUser" type="text" required placeholder="Tài khoản mới..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs" />
+          <input id="modalGrantPass" type="text" required placeholder="Mật khẩu mới..." class="flex-1 px-3 py-2 rounded-xl bg-white border border-amber-300 text-xs" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer shrink-0">
+            Cấp ngay
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Site Link Customizer Modal -->
+  <div id="siteLinkModal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold text-slate-900">🔗 Thay Đổi Link Web</h3>
+          <p class="text-xs text-slate-500">Tùy chỉnh đường dẫn hiển thị &amp; đường dẫn truy cập của trang web</p>
+        </div>
+        <button id="btnCloseSiteLinkModal" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">✕</button>
+      </div>
+
+      <form id="siteLinkForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Link web (URL hoặc đường dẫn /slug)</label>
+          <input id="customSiteUrlInput" type="text" required placeholder="VD: https://vocabflow.edu.vn/tuan-1 hoặc /tuan-1" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <p id="siteLinkFeedback" class="text-[11px] text-slate-500 mt-1">Hỗ trợ nhập đầy đủ https://... hoặc đường dẫn bắt đầu bằng /</p>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2">
+            <button id="btnCopySiteLink" type="button" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+              📋 Sao chép link
+            </button>
+            <button id="btnResetSiteLink" type="button" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold cursor-pointer">
+              Mặc định
+            </button>
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow cursor-pointer">
+            Lưu link web
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEYS = {
+        FOLDERS: 'vocabflow_folders_v2',
+        FILES: 'vocabflow_files_v2',
+        DECKS: 'vocabflow_decks_v2',
+        CARDS: 'vocabflow_cards_v2',
+        REMINDERS: 'vocabflow_reminders_v2',
+        QUIZ_HISTORY: 'vocabflow_quiz_history_v2',
+        ACCOUNTS: 'vocabflow_accounts_v2',
+        SESSION: 'vocabflow_session_v2',
+        QUIZ_MONITOR: 'vocabflow_quiz_monitor_v2',
+        CUSTOM_SITE_URL: 'vocabflow_custom_site_url_v1'
+      };
+
+      const CARTOON_AVATARS = [
+        { id: 'fox', icon: '🦊', name: 'Cáo thông minh' },
+        { id: 'owl', icon: '🦉', name: 'Cú học giả' },
+        { id: 'panda', icon: '🐼', name: 'Gấu trúc' },
+        { id: 'cat', icon: '🐱', name: 'Mèo lanh lợi' },
+        { id: 'koala', icon: '🐨', name: 'Gấu Koala' },
+        { id: 'unicorn', icon: '🦄', name: 'Kỳ lân' },
+        { id: 'bot', icon: '🤖', name: 'Robot trợ lý' },
+        { id: 'lion', icon: '🦁', name: 'Sư tử dũng cảm' },
+        { id: 'frog', icon: '🐸', name: 'Ếch xanh' },
+        { id: 'bear', icon: '🐻', name: 'Gấu nâu' },
+        { id: 'penguin', icon: '🐧', name: 'Chim cánh cụt' },
+        { id: 'dragon', icon: '🐉', name: 'Rồng nhỏ' }
+      ];
+
+      const WEEKLY_VOCAB_SETS = {
+        week1: {
+          key: 'week1',
+          deckId: 'deck_weekly_1',
+          deckName: 'Tuần 1-Family Life & Daily Routine',
+          items: [
+            ['household chore', '/ˈhaʊs.həʊld tʃɔːr/ (n)', 'việc nhà', 'Doing household chores helps share family duties.', 'Gắn với việc dọn dẹp hằng ngày'],
+            ['routine', '/ruːˈtiːn/ (n)', 'thói quen hằng ngày', 'Morning exercise is part of my routine.', 'Lặp đi lặp lại mỗi ngày'],
+            ['responsibility', '/rɪˌspɒn.səˈbɪl.ə.ti/ (n)', 'trách nhiệm', 'Every member has a responsibility at home.', 'Việc cần làm và giữ lời'],
+            ['supportive', '/səˈpɔː.tɪv/ (adj)', 'ủng hộ, động viên', 'My parents are always supportive of my study.', 'Luôn bên cạnh khích lệ'],
+            ['prepare', '/prɪˈpeər/ (v)', 'chuẩn bị', 'We prepare dinner together every evening.', 'Sẵn sàng trước khi bắt đầu'],
+            ['grocery', '/ˈɡrəʊ.sər.i/ (n)', 'tạp hóa, thực phẩm', 'She goes grocery shopping on Sundays.', 'Mua đồ ăn, nhu yếu phẩm'],
+            ['laundry', '/ˈlɔːn.dri/ (n)', 'giặt giũ / quần áo bẩn', 'I do the laundry on Saturday morning.', 'Liên quan giặt đồ'],
+            ['tidy up', '/ˈtaɪ.di ʌp/ (phr v)', 'dọn dẹp gọn gàng', 'Please tidy up your desk before sleeping.', 'Làm cho ngăn nắp'],
+            ['grateful', '/ˈɡreɪt.fəl/ (adj)', 'biết ơn', 'I am grateful for my family’s care.', 'Cảm thấy trân trọng'],
+            ['harmony', '/ˈhɑː.mə.ni/ (n)', 'sự hòa thuận', 'Respect brings harmony to the family.', 'Sống yên ấm, êm đẹp'],
+            ['encourage', '/ɪnˈkʌr.ɪdʒ/ (v)', 'khuyến khích', 'Teachers encourage students to speak English.', 'Tiếp thêm động lực'],
+            ['schedule', '/ˈʃed.juːl/ (n)', 'thời khóa biểu, lịch trình', 'My study schedule is clear this week.', 'Kế hoạch theo thời gian'],
+            ['punctual', '/ˈpʌŋk.tʃu.əl/ (adj)', 'đúng giờ', 'Being punctual shows good manners.', 'Không đến muộn'],
+            ['chore', '/tʃɔːr/ (n)', 'việc vặt hằng ngày', 'Washing dishes is a simple chore.', 'Phần rút gọn của household chore'],
+            ['bonding', '/ˈbɒn.dɪŋ/ (n)', 'sự gắn kết', 'Weekend trips strengthen family bonding.', 'Tình cảm gắn bó'],
+            ['share', '/ʃeər/ (v)', 'chia sẻ', 'Brothers and sisters share the workload.', 'Cùng nhau gánh vác'],
+            ['habit', '/ˈhæb.ɪt/ (n)', 'thói quen', 'Reading every night is a good habit.', 'Thói quen cá nhân'],
+            ['balance', '/ˈbæl.əns/ (n/v)', 'cân bằng', 'Try to balance study and rest.', 'Không quá nghiêng về một phía'],
+            ['depend on', '/dɪˈpend ɒn/ (phr v)', 'phụ thuộc, dựa vào', 'Young children depend on their parents.', 'Cần sự giúp đỡ từ ai đó'],
+            ['independent', '/ˌɪn.dɪˈpen.dənt/ (adj)', 'tự lập', 'Good habits help teens become independent.', 'Tự lo được cho bản thân'],
+            ['meal', '/miːl/ (n)', 'bữa ăn', 'We enjoy a warm family meal together.', 'Bữa sáng/trưa/tối'],
+            ['sweep', '/swiːp/ (v)', 'quét (nhà, sân)', 'He sweeps the floor after lunch.', 'Dùng chổi quét'],
+            ['iron', '/ˈaɪ.ən/ (v)', 'ủi / là (quần áo)', 'She irons her uniform every Sunday night.', 'Làm phẳng quần áo'],
+            ['respect', '/rɪˈspekt/ (n/v)', 'tôn trọng', 'Mutual respect keeps relationships strong.', 'Coi trọng người khác'],
+            ['cooperate', '/kəʊˈɒp.ər.eɪt/ (v)', 'hợp tác', 'Family members cooperate to finish quickly.', 'Cùng phối hợp làm việc'],
+            ['relax', '/rɪˈlæks/ (v)', 'thư giãn', 'Listening to music helps me relax.', 'Nghỉ ngơi đầu óc'],
+            ['effort', '/ˈef.ət/ (n)', 'nỗ lực', 'Your effort will bring better grades.', 'Cố gắng hết sức'],
+            ['tradition', '/trəˈdɪʃ.ən/ (n)', 'truyền thống', 'Tet reunion is a meaningful tradition.', 'Nét đẹp truyền đời'],
+            ['care for', '/keər fɔːr/ (phr v)', 'chăm sóc, quan tâm', 'We care for our grandparents lovingly.', 'Quan tâm, săn sóc'],
+            ['helpful', '/ˈhelp.fəl/ (adj)', 'hay giúp đỡ', 'Nam is a helpful son at home.', 'Sẵn sàng giúp người khác']
+          ]
+        },
+        week2: {
+          key: 'week2',
+          deckId: 'deck_weekly_2',
+          deckName: 'Tuần 2-Humans & The Environment',
+          items: [
+            ['environment', '/ɪnˈvaɪ.rən.mənt/ (n)', 'môi trường', 'We must protect the living environment.', 'Thiên nhiên quanh ta'],
+            ['reduce', '/rɪˈdjuːs/ (v)', 'giảm bớt', 'Reduce plastic bags in daily life.', 'Hạ thấp lượng dùng'],
+            ['reuse', '/ˌriːˈjuːz/ (v)', 'tái sử dụng', 'Reuse glass bottles when possible.', 'Dùng lại nhiều lần'],
+            ['recycle', '/ˌriːˈsaɪ.kəl/ (v)', 'tái chế', 'Recycle paper, cans, and plastic.', 'Chế biến lại thành đồ mới'],
+            ['emission', '/ɪˈmɪʃ.ən/ (n)', 'khí thải', 'Buses help cut vehicle emissions.', 'Khói/khí thải ra môi trường'],
+            ['carbon footprint', '/ˈkɑː.bən ˌfʊt.prɪnt/ (n)', 'dấu chân carbon', 'Cycling lowers your carbon footprint.', 'Lượng khí thải gây ra'],
+            ['eco-friendly', '/ˌiː.kəʊˈfrend.li/ (adj)', 'thân thiện môi trường', 'Eco-friendly products save nature.', 'Không hại môi trường'],
+            ['pollute', '/pəˈluːt/ (v)', 'làm ô nhiễm', 'Waste can pollute rivers and soil.', 'Làm bẩn môi trường'],
+            ['pollution', '/pəˈluː.ʃən/ (n)', 'sự ô nhiễm', 'Air pollution harms human lungs.', 'Tình trạng ô nhiễm'],
+            ['protect', '/prəˈtekt/ (v)', 'bảo vệ', 'Planting trees helps protect forests.', 'Giữ gìn an toàn'],
+            ['awareness', '/əˈweə.nəs/ (n)', 'nhận thức', 'Raise awareness about green living.', 'Hiểu và chú ý tới vấn đề'],
+            ['resource', '/rɪˈzɔːs/ (n)', 'tài nguyên', 'Water is a precious natural resource.', 'Nguồn lực tự nhiên'],
+            ['consume', '/kənˈsjuːm/ (v)', 'tiêu thụ', 'Turn off lights when not consuming power.', 'Sử dụng điện, nước, năng lượng'],
+            ['organic', '/ɔːˈɡæn.ɪk/ (adj)', 'hữu cơ', 'Organic food is grown without chemicals.', 'Tự nhiên, ít hóa chất'],
+            ['greenhouse', '/ˈɡriːn.haʊs/ (n)', 'nhà kính', 'Greenhouse gases warm the Earth.', 'Liên quan hiệu ứng nhà kính'],
+            ['adopt', '/əˈdɒpt/ (v)', 'áp dụng, làm theo', 'Adopt green habits every day.', 'Bắt đầu thực hiện theo'],
+            ['decompose', '/ˌdiː.kəmˈpəʊz/ (v)', 'phân hủy', 'Food waste decomposes faster than plastic.', 'Phân rã tự nhiên'],
+            ['harmful', '/ˈhɑːm.fəl/ (adj)', 'có hại', 'Smoke is harmful to our health.', 'Gây hại'],
+            ['save', '/seɪv/ (v)', 'tiết kiệm, cứu', 'Save electricity by unplugging chargers.', 'Tiết kiệm điện/nước'],
+            ['nature', '/ˈneɪ.tʃər/ (n)', 'thiên nhiên', 'Walk in the park and enjoy nature.', 'Cảnh vật tự nhiên'],
+            ['clean up', '/kliːn ʌp/ (phr v)', 'dọn sạch', 'Students clean up the school yard.', 'Làm sạch rác bẩn'],
+            ['rubbish', '/ˈrʌb.ɪʃ/ (n)', 'rác thải', 'Put rubbish into the right bin.', 'Rác (tiếng Anh-Anh)'],
+            ['energy', '/ˈen.ə.dʒi/ (n)', 'năng lượng', 'Solar energy is clean and renewable.', 'Điện, năng lượng'],
+            ['sustainable', '/səˈsteɪ.nə.bəl/ (adj)', 'bền vững', 'Sustainable development helps future generations.', 'Lâu dài và ổn định'],
+            ['plant', '/plɑːnt/ (v/n)', 'trồng cây / cây trồng', 'We plant young trees in spring.', 'Trồng cây xanh'],
+            ['forest', '/ˈfɒr.ɪst/ (n)', 'rừng', 'Forests provide fresh air and wood.', 'Khu rừng'],
+            ['climate', '/ˈklaɪ.mət/ (n)', 'khí hậu', 'Climate change affects weather worldwide.', 'Khí hậu dài hạn'],
+            ['prevent', '/prɪˈvent/ (v)', 'ngăn chặn', 'Trash bins prevent littering on streets.', 'Ngăn không cho xảy ra'],
+            ['healthy', '/ˈhel.θi/ (adj)', 'lành mạnh, khỏe mạnh', 'A clean environment keeps us healthy.', 'Tốt cho sức khỏe'],
+            ['action', '/ˈæk.ʃən/ (n)', 'hành động', 'Small actions make a big difference.', 'Hành động cụ thể']
+          ]
+        },
+        week3: {
+          key: 'week3',
+          deckId: 'deck_weekly_3',
+          deckName: 'Tuần 3-Music & Community',
+          items: [
+            ['talent', '/ˈtæl.ənt/ (n)', 'tài năng', 'She has a natural talent for singing.', 'Năng khiếu nổi bật'],
+            ['perform', '/pəˈfɔːm/ (v)', 'biểu diễn', 'The band will perform on Friday night.', 'Trình diễn trước khán giả'],
+            ['performance', '/pəˈfɔː.məns/ (n)', 'buổi biểu diễn', 'Everyone cheered for her performance.', 'Màn trình diễn'],
+            ['audience', '/ˈɔː.di.əns/ (n)', 'khán giả', 'The audience clapped loudly.', 'Người xem/nghe'],
+            ['stage', '/steɪdʒ/ (n)', 'sân khấu', 'He stood confidently on the stage.', 'Nơi biểu diễn'],
+            ['instrument', '/ˈɪn.strə.mənt/ (n)', 'nhạc cụ', 'Piano is a popular musical instrument.', 'Đàn, sáo, trống...'],
+            ['rhythm', '/ˈrɪð.əm/ (n)', 'nhịp điệu', 'Dance to the lively rhythm of the song.', 'Nhịp phách âm nhạc'],
+            ['melody', '/ˈmel.ə.di/ (n)', 'giai điệu', 'That sweet melody stays in my mind.', 'Giai điệu bài hát'],
+            ['artist', '/ˈɑː.tɪst/ (n)', 'nghệ sĩ', 'The young artist writes her own songs.', 'Người làm nghệ thuật'],
+            ['concert', '/ˈkɒn.sət/ (n)', 'buổi hòa nhạc', 'We attended an outdoor music concert.', 'Buổi diễn âm nhạc'],
+            ['competition', '/ˌkɒm.pəˈtɪʃ.ən/ (n)', 'cuộc thi', 'He won first prize in the singing competition.', 'Cuộc tranh tài'],
+            ['judge', '/dʒʌdʒ/ (n/v)', 'ban giám khảo / đánh giá', 'The judges praised her clear voice.', 'Người chấm điểm'],
+            ['applause', '/əˈplɔːz/ (n)', 'tiếng vỗ tay', 'The show ended with warm applause.', 'Vỗ tay tán thưởng'],
+            ['lyrics', '/ˈlɪr.ɪks/ (pl n)', 'lời bài hát', 'I can remember the lyrics easily.', 'Chữ trong bài hát'],
+            ['popular', '/ˈpɒp.jə.lər/ (adj)', 'phổ biến, được yêu thích', 'Folk songs are popular in many villages.', 'Nhiều người thích/biết'],
+            ['cheerful', '/ˈtʃɪə.fəl/ (adj)', 'vui vẻ, tươi vui', 'Upbeat music puts me in a cheerful mood.', 'Vui tươi, phấn khởi'],
+            ['excite', '/ɪkˈsaɪt/ (v)', 'làm hào hứng', 'The music festival excites all students.', 'Tạo sự háo hức'],
+            ['practice', '/ˈpræk.tɪs/ (v/n)', 'luyện tập', 'Practice speaking English every day.', 'Rèn luyện thường xuyên'],
+            ['confident', '/ˈkɒn.fɪ.dənt/ (adj)', 'tự tin', 'She feels confident when singing in English.', 'Tin vào bản thân'],
+            ['celebrate', '/ˈsel.ɪ.breɪt/ (v)', 'ăn mừng, kỷ niệm', 'Students celebrate School Day with music.', 'Tổ chức ăn mừng'],
+            ['famous', '/ˈfeɪ.məs/ (adj)', 'nổi tiếng', 'The singer became famous after the show.', 'Nhiều người biết tiếng'],
+            ['create', '/kriˈeɪt/ (v)', 'tạo ra, sáng tạo', 'They create new beats for the song.', 'Sáng tác, tạo nên'],
+            ['enjoy', '/ɪnˈdʒɔɪ/ (v)', 'thích thú, thưởng thức', 'I enjoy listening to acoustic music.', 'Thích, tận hưởng'],
+            ['event', '/ɪˈvent/ (n)', 'sự kiện', 'The school music event was a success.', 'Hoạt động/sự kiện'],
+            ['invite', '/ɪnˈvaɪt/ (v)', 'mời', 'Invite your friends to join the show.', 'Gửi lời mời'],
+            ['support', '/səˈpɔːt/ (v/n)', 'ủng hộ, cổ vũ', 'Fans support their favorite singers.', 'Cổ vũ, giúp đỡ'],
+            ['award', '/əˈwɔːd/ (n/v)', 'giải thưởng / trao giải', 'She received an award for best song.', 'Giải thưởng'],
+            ['song', '/sɒŋ/ (n)', 'bài hát', 'This English song has simple words.', 'Bài hát'],
+            ['listener', '/ˈlɪs.ən.ər/ (n)', 'người nghe', 'Podcasts attract many young listeners.', 'Người lắng nghe'],
+            ['memory', '/ˈmem.ər.i/ (n)', 'kỷ niệm, trí nhớ', 'Music helps keep happy memories.', 'Ký ức']
+          ]
+        },
+        week4: {
+          key: 'week4',
+          deckId: 'deck_weekly_4',
+          deckName: 'Tuần 4-For A Better Community',
+          items: [
+            ['volunteer', '/ˌvɒl.ənˈtɪər/ (n/v)', 'tình nguyện viên / làm tình nguyện', 'Many students volunteer at the local center.', 'Tự nguyện giúp đỡ'],
+            ['community', '/kəˈmjuː.nə.ti/ (n)', 'cộng đồng', 'Helping the community builds kindness.', 'Khu dân cư, cộng đồng'],
+            ['donate', '/dəʊˈneɪt/ (v)', 'quyên góp, hiến tặng', 'We donate books to rural children.', 'Cho tặng giúp đỡ'],
+            ['charity', '/ˈtʃær.ə.ti/ (n)', 'từ thiện', 'The club raised money for charity.', 'Hoạt động giúp người khó khăn'],
+            ['orphanage', '/ˈɔː.fən.ɪdʒ/ (n)', 'trại trẻ mồ côi', 'Volunteers visited an orphanage last weekend.', 'Nơi chăm sóc trẻ mồ côi'],
+            ['elderly', '/ˈel.də.li/ (adj)', 'lớn tuổi, cao tuổi', 'We help elderly neighbors carry groceries.', 'Người cao tuổi'],
+            ['disabled', '/dɪsˈeɪ.bəld/ (adj)', 'khuyết tật', 'Ramps help disabled people move easily.', 'Người khuyết tật'],
+            ['benefit', '/ˈben.ɪ.fɪt/ (n/v)', 'lợi ích / mang lại lợi ích', 'Volunteering benefits both givers and receivers.', 'Điều tốt nhận được'],
+            ['deliver', '/dɪˈlɪv.ər/ (v)', 'giao, phân phát', 'Volunteers deliver gifts to poor families.', 'Đưa tới tận tay'],
+            ['campaign', '/kæmˈpeɪn/ (n)', 'chiến dịch', 'Join our clean-water campaign this month.', 'Đợt hoạt động vì mục tiêu'],
+            ['fundraise', '/ˈfʌnd.reɪz/ (v)', 'gây quỹ', 'We sell snacks to fundraise for school kids.', 'Quyên góp gây quỹ'],
+            ['generous', '/ˈdʒen.ər.əs/ (adj)', 'hào phóng, rộng lượng', 'Thank you for your generous donation.', 'Sẵn lòng chia sẻ'],
+            ['kindness', '/ˈkaɪnd.nəs/ (n)', 'lòng tốt, sự tử tế', 'Kindness spreads happiness in society.', 'Sự tử tế'],
+            ['improve', '/ɪmˈpruːv/ (v)', 'cải thiện', 'Clean parks improve local life quality.', 'Làm cho tốt hơn'],
+            ['local', '/ˈləʊ.kəl/ (adj)', 'địa phương', 'Support local farmers and craftsmen.', 'Thuộc địa phương'],
+            ['project', '/ˈprɒdʒ.ekt/ (n)', 'dự án', 'Our class has a community garden project.', 'Dự án hoạt động'],
+            ['participate', '/pɑːˈtɪs.ɪ.peɪt/ (v)', 'tham gia', 'More teens participate in charity runs.', 'Tham gia vào'],
+            ['purpose', '/ˈpɜː.pəs/ (n)', 'mục đích', 'The purpose of the club is to help others.', 'Mục tiêu chính'],
+            ['provide', '/prəˈvaɪd/ (v)', 'cung cấp', 'We provide free notebooks for students.', 'Cấp cho, cung ứng'],
+            ['raise', '/reɪz/ (v)', 'nâng cao, quyên góp', 'Raise money and raise hope.', 'Tăng lên / quyên góp'],
+            ['shelter', '/ˈʃel.tər/ (n)', 'nơi trú ẩn, mái ấm', 'The center offers shelter during storms.', 'Chỗ che chở an toàn'],
+            ['skill', '/skɪl/ (n)', 'kỹ năng', 'Teamwork is a useful life skill.', 'Kỹ năng thực hành'],
+            ['society', '/səˈsaɪ.ə.ti/ (n)', 'xã hội', 'Everyone can make society better.', 'Xã hội nói chung'],
+            ['together', '/təˈɡeð.ər/ (adv)', 'cùng nhau', 'We work together for a better life.', 'Cùng chung tay'],
+            ['useful', '/ˈjuːs.fəl/ (adj)', 'hữu ích', 'English is useful for study and work.', 'Có ích'],
+            ['value', '/ˈvæl.juː/ (n/v)', 'giá trị / coi trọng', 'We value every helping hand.', 'Giá trị / trân trọng'],
+            ['welfare', '/ˈwel.feər/ (n)', 'phúc lợi', 'Social welfare supports families in need.', 'Phúc lợi xã hội'],
+            ['workshop', '/ˈwɜːk.ʃɒp/ (n)', 'buổi hội thảo / thực hành', 'Attend a free skill workshop on Sunday.', 'Buổi hướng dẫn thực hành'],
+            ['youth', '/juːθ/ (n)', 'tuổi trẻ, thanh niên', 'Youth energy brings fresh ideas.', 'Giới trẻ'],
+            ['hopeful', '/ˈhəʊp.fəl/ (adj)', 'đầy hy vọng', 'Students feel hopeful about their exams.', 'Có niềm tin, hy vọng']
+          ]
+        }
+      };
+
+      const OXFORD_CAMBRIDGE_KNOWN = {
+        hello: ['/həˈləʊ/ (UK)', '/ˈhel.əʊ/ (UK)'],
+        hi: ['/haɪ/ (UK)'],
+        apple: ['/ˈæp.əl/ (UK)'],
+        book: ['/bʊk/ (UK)'],
+        water: ['/ˈwɔː.tər/ (UK)'],
+        family: ['/ˈfæm.əl.i/ (UK)', '/ˈfæm.ɪ.li/ (UK)'],
+        school: ['/skuːl/ (UK)'],
+        student: ['/ˈstjuː.dənt/ (UK)'],
+        teacher: ['/ˈtiː.tʃər/ (UK)'],
+        important: ['/ɪmˈpɔː.tənt/ (UK)'],
+        different: ['/ˈdɪf.ər.ənt/ (UK)'],
+        interesting: ['/ˈɪn.trə.stɪŋ/ (UK)'],
+        schedule: ['/ˈʃed.juːl/ (UK)'],
+        privacy: ['/ˈprɪv.ə.si/ (UK)'],
+        advertisement: ['/ədˈvɜː.tɪs.mənt/ (UK)'],
+        laboratory: ['/ləˈbɒr.ə.tər.i/ (UK)'],
+        garage: ['/ˈɡær.ɑːʒ/ (UK)', '/ˈɡær.ɪdʒ/ (UK)'],
+        tomato: ['/təˈmɑː.təʊ/ (UK)'],
+        banana: ['/bəˈnɑː.nə/ (UK)'],
+        either: ['/ˈaɪ.ðər/ (UK)', '/ˈiː.ðər/ (UK)'],
+        neither: ['/ˈnaɪ.ðər/ (UK)', '/ˈniː.ðər/ (UK)'],
+        route: ['/ruːt/ (UK)'],
+        leisure: ['/ˈleʒ.ər/ (UK)'],
+        vitamin: ['/ˈvɪt.ə.mɪn/ (UK)']
+      };
+
+      function safeGetItem(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw === null || raw === undefined) return fallback;
+          return JSON.parse(raw);
+        } catch (err) {
+          return fallback;
+        }
+      }
+
+      function safeSetItem(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      function safeRemoveItem(key) {
+        try {
+          localStorage.removeItem(key);
+        } catch (err) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeAttr(str) {
+        return escapeHtml(str).replace(/`/g, '&#96;');
+      }
+
+      function bindSafeListener(id, eventName, handler) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(eventName, handler);
+      }
+
+      let toastTimer = null;
+      function showToast(message, icon = '✨') {
+        const banner = document.getElementById('toastBanner');
+        const iconEl = document.getElementById('toastIcon');
+        const msgEl = document.getElementById('toastMessage');
+        if (!banner || !msgEl) return;
+        if (iconEl) iconEl.textContent = icon;
+        msgEl.textContent = message;
+        banner.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 3200);
+      }
+
+      function getDefaultAccounts() {
+        return [
+          {
+            username: 'T.Huonie',
+            password: '123456789',
+            role: 'owner',
+            avatarId: 'owl'
+          }
+        ];
+      }
+
+      function loadAccounts() {
+        const stored = safeGetItem(STORAGE_KEYS.ACCOUNTS, null);
+        if (!Array.isArray(stored) || stored.length === 0) {
+          const defaults = getDefaultAccounts();
+          safeSetItem(STORAGE_KEYS.ACCOUNTS, defaults);
+          return defaults;
+        }
+        const hasOwner = stored.some((acc) => acc && acc.username === 'T.Huonie');
+        if (!hasOwner) {
+          const merged = [...getDefaultAccounts(), ...stored];
+          safeSetItem(STORAGE_KEYS.ACCOUNTS, merged);
+          return merged;
+        }
+        return stored;
+      }
+
+      function saveAccounts(list) {
+        safeSetItem(STORAGE_KEYS.ACCOUNTS, list);
+      }
+
+      function loadSession() {
+        const session = safeGetItem(STORAGE_KEYS.SESSION, null);
+        if (!session || !session.username) return null;
+        const list = loadAccounts();
+        const found = list.find((a) => a.username === session.username);
+        if (!found) return null;
+        return {
+          username: found.username,
+          role: found.role || (found.username === 'T.Huonie' ? 'owner' : 'user'),
+          avatarId: session.avatarId || found.avatarId || 'fox'
+        };
+      }
+
+      function isSiteOwner() {
+        return Boolean(currentUser && currentUser.username === 'T.Huonie');
+      }
+
+      function getAvatarById(id) {
+        return CARTOON_AVATARS.find((a) => a.id === id) || CARTOON_AVATARS[0];
+      }
+
+      function getCurrentAvatarId() {
+        if (currentUser && currentUser.avatarId) return currentUser.avatarId;
+        return 'fox';
+      }
+
+      function loadQuizMonitor() {
+        const list = safeGetItem(STORAGE_KEYS.QUIZ_MONITOR, []);
+        return Array.isArray(list) ? list : [];
+      }
+
+      function saveQuizMonitor(list) {
+        safeSetItem(STORAGE_KEYS.QUIZ_MONITOR, list);
+      }
+
+      function startQuizMonitorSession(meta) {
+        const list = loadQuizMonitor();
+        const sessionId = 'qm_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        const entry = {
+          id: sessionId,
+          username: currentUser ? currentUser.username : 'Khách',
+          avatarId: getCurrentAvatarId(),
+          startedAt: new Date().toLocaleString('vi-VN'),
+          updatedAt: new Date().toLocaleString('vi-VN'),
+          fileName: meta.fileName || '',
+          deckName: meta.deckName || '',
+          mode: meta.mode || 'mcq',
+          totalQuestions: meta.totalQuestions || 10,
+          answeredCount: 0,
+          score: 0,
+          status: 'Đang làm bài',
+          steps: [`Bắt đầu làm bài (${meta.totalQuestions} câu, dạng ${meta.mode})`]
+        };
+        list.unshift(entry);
+        saveQuizMonitor(list.slice(0, 100));
+        return sessionId;
+      }
+
+      function updateQuizMonitorSession(sessionId, patch, stepText) {
+        if (!sessionId) return;
+        const list = loadQuizMonitor();
+        const idx = list.findIndex((item) => item.id === sessionId);
+        if (idx === -1) return;
+        list[idx] = {
+          ...list[idx],
+          ...patch,
+          updatedAt: new Date().toLocaleString('vi-VN'),
+          steps: stepText ? [...(list[idx].steps || []), stepText].slice(-30) : list[idx].steps
+        };
+        saveQuizMonitor(list);
+      }
+
+      function buildInitialContent() {
+        const folders = [
+          { id: 'fld_flashcard_main', name: 'Kho Flashcard', category: 'flashcard', order: 0 },
+          { id: 'fld_quiz_main', name: 'Kho Bài Kiểm Tra', category: 'quiz', order: 1 }
+        ];
+
+        const files = [
+          {
+            id: 'file_general_vocab',
+            folderId: 'fld_flashcard_main',
+            name: 'Từ vựng cơ bản & mở rộng',
+            type: 'flashcard',
+            order: 0
+          },
+          {
+            id: 'file_test_weekly',
+            folderId: 'fld_quiz_main',
+            name: 'Test - Weekly',
+            type: 'quiz',
+            order: 0
+          }
+        ];
+
+        const decks = [
+          {
+            id: 'deck_default_general',
+            fileId: 'file_general_vocab',
+            name: 'Bộ từ vựng cơ bản',
+            order: 0
+          },
+          {
+            id: 'deck_weekly_1',
+            fileId: 'file_test_weekly',
+            name: WEEKLY_VOCAB_SETS.week1.deckName,
+            order: 0
+          },
+          {
+            id: 'deck_weekly_2',
+            fileId: 'file_test_weekly',
+            name: WEEKLY_VOCAB_SETS.week2.deckName,
+            order: 1
+          },
+          {
+            id: 'deck_weekly_3',
+            fileId: 'file_test_weekly',
+            name: WEEKLY_VOCAB_SETS.week3.deckName,
+            order: 2
+          },
+          {
+            id: 'deck_weekly_4',
+            fileId: 'file_test_weekly',
+            name: WEEKLY_VOCAB_SETS.week4.deckName,
+            order: 3
+          }
+        ];
+
+        const cards = [];
+        Object.values(WEEKLY_VOCAB_SETS).forEach((weekObj) => {
+          weekObj.items.forEach(([front, ipa, back, example, note], idx) => {
+            cards.push({
+              id: `${weekObj.key}_card_${idx + 1}`,
+              fileId: 'file_test_weekly',
+              deckId: weekObj.deckId,
+              week: weekObj.key,
+              front,
+              ipa,
+              back,
+              example,
+              note,
+              mastered: false,
+              createdAt: Date.now() - idx * 1000
+            });
+          });
+        });
+
+        return { folders, files, decks, cards };
+      }
+
+      function ensureWeeklySetsPresent(folders, files, decks, cards) {
+        let nextFolders = Array.isArray(folders) && folders.length ? [...folders] : buildInitialContent().folders;
+        let nextFiles = Array.isArray(files) && files.length ? [...files] : buildInitialContent().files;
+        let nextDecks = Array.isArray(decks) && decks.length ? [...decks] : buildInitialContent().decks;
+        let nextCards = Array.isArray(cards) ? [...cards] : [];
+
+        if (!nextFolders.some((f) => f.id === 'fld_quiz_main')) {
+          nextFolders.push({ id: 'fld_quiz_main', name: 'Kho Bài Kiểm Tra', category: 'quiz', order: nextFolders.length });
+        }
+        if (!nextFolders.some((f) => f.id === 'fld_flashcard_main')) {
+          nextFolders.unshift({ id: 'fld_flashcard_main', name: 'Kho Flashcard', category: 'flashcard', order: 0 });
+        }
+
+        if (!nextFiles.some((fl) => fl.id === 'file_test_weekly')) {
+          nextFiles.push({
+            id: 'file_test_weekly',
+            folderId: 'fld_quiz_main',
+            name: 'Test - Weekly',
+            type: 'quiz',
+            order: nextFiles.length
+          });
+        }
+        if (!nextFiles.some((fl) => fl.id === 'file_general_vocab')) {
+          nextFiles.unshift({
+            id: 'file_general_vocab',
+            folderId: 'fld_flashcard_main',
+            name: 'Từ vựng cơ bản & mở rộng',
+            type: 'flashcard',
+            order: 0
+          });
+        }
+
+        nextCards = nextCards.map((c) => {
+          if (c.week === 'week_current' || c.deckId === 'deck_weekly_current') {
+            return { ...c, week: 'week1', deckId: 'deck_weekly_1', fileId: 'file_test_weekly' };
+          }
+          return c;
+        });
+        nextDecks = nextDecks.filter((d) => d.id !== 'deck_weekly_current');
+
+        if (!nextDecks.some((d) => d.id === 'deck_default_general')) {
+          nextDecks.unshift({
+            id: 'deck_default_general',
+            fileId: 'file_general_vocab',
+            name: 'Bộ từ vựng cơ bản',
+            order: 0
+          });
+        }
+
+        Object.values(WEEKLY_VOCAB_SETS).forEach((weekObj, wIdx) => {
+          const existingDeck = nextDecks.find((d) => d.id === weekObj.deckId);
+          if (!existingDeck) {
+            nextDecks.push({
+              id: weekObj.deckId,
+              fileId: 'file_test_weekly',
+              name: weekObj.deckName,
+              order: wIdx
+            });
+          } else {
+            if (!existingDeck.name || existingDeck.name.startsWith('Tuần ')) {
+              existingDeck.name = weekObj.deckName;
+            }
+            existingDeck.fileId = 'file_test_weekly';
+          }
+
+          const weekExistingCards = nextCards.filter((c) => c.week === weekObj.key && c.fileId === 'file_test_weekly');
+          if (weekExistingCards.length < 30) {
+            const existingFronts = new Set(weekExistingCards.map((c) => (c.front || '').toLowerCase()));
+            weekObj.items.forEach(([front, ipa, back, example, note], idx) => {
+              if (!existingFronts.has(front.toLowerCase())) {
+                nextCards.push({
+                  id: `${weekObj.key}_card_${idx + 1}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                  fileId: 'file_test_weekly',
+                  deckId: weekObj.deckId,
+                  week: weekObj.key,
+                  front,
+                  ipa,
+                  back,
+                  example,
+                  note,
+                  mastered: false,
+                  createdAt: Date.now()
+                });
+              }
+            });
+          }
+        });
+
+        return { folders: nextFolders, files: nextFiles, decks: nextDecks, cards: nextCards };
+      }
+
+      const initialData = buildInitialContent();
+      const loadedFolders = safeGetItem(STORAGE_KEYS.FOLDERS, initialData.folders);
+      const loadedFiles = safeGetItem(STORAGE_KEYS.FILES, initialData.files);
+      const loadedDecks = safeGetItem(STORAGE_KEYS.DECKS, initialData.decks);
+      const loadedCards = safeGetItem(STORAGE_KEYS.CARDS, initialData.cards);
+
+      const normalized = ensureWeeklySetsPresent(loadedFolders, loadedFiles, loadedDecks, loadedCards);
+      let folders = normalized.folders;
+      let files = normalized.files;
+      let decks = normalized.decks;
+      let cards = normalized.cards;
+
+      let reminders = safeGetItem(STORAGE_KEYS.REMINDERS, [
+        { id: 'rem_1', title: 'Ôn 30 từ vựng Tuần 1-Family Life & Daily Routine', time: '19:30', enabled: true }
+      ]);
+      let quizHistory = safeGetItem(STORAGE_KEYS.QUIZ_HISTORY, []);
+      let accounts = loadAccounts();
+      let currentUser = loadSession();
+      let customSiteUrl = safeGetItem(STORAGE_KEYS.CUSTOM_SITE_URL, '');
+      let activeTab = 'create';
+
+      let studyDeckQueue = [];
+      let studyIndex = 0;
+      let studyIsFlipped = false;
+
+      let quizInProgress = false;
+      let quizQuestions = [];
+      let quizCurrentIndex = 0;
+      let quizAnswers = {};
+      let quizTimeLeft = 480;
+      let quizTimerInterval = null;
+      let quizMonitorSessionId = null;
+      let quizCurrentMeta = null;
+      let targetResetPasswordUsername = '';
+
+      function saveAllContent() {
+        safeSetItem(STORAGE_KEYS.FOLDERS, folders);
+        safeSetItem(STORAGE_KEYS.FILES, files);
+        safeSetItem(STORAGE_KEYS.DECKS, decks);
+        safeSetItem(STORAGE_KEYS.CARDS, cards);
+      }
+
+      function saveReminders() {
+        safeSetItem(STORAGE_KEYS.REMINDERS, reminders);
+      }
+
+      function saveQuizHistory() {
+        safeSetItem(STORAGE_KEYS.QUIZ_HISTORY, quizHistory);
+      }
+
+      function generateUkIpaSuggestions(rawWord) {
+        const clean = (rawWord || '').trim().toLowerCase();
+        if (!clean) return [];
+        const firstWord = clean.split(/\s+/)[0].replace(/[^a-z'-]/g, '');
+        if (!firstWord) return [];
+
+        const results = [];
+        const known = OXFORD_CAMBRIDGE_KNOWN[firstWord];
+        if (known) {
+          known.forEach((ipa, i) => {
+            results.push({
+              label: i === 0 ? `Oxford/Cambridge UK: ${ipa}` : `Biến thể UK: ${ipa}`,
+              value: ipa
+            });
+          });
+        }
+
+        const matchedWeekItem = Object.values(WEEKLY_VOCAB_SETS)
+          .flatMap((w) => w.items)
+          .find(([wFront]) => wFront.toLowerCase() === clean || wFront.toLowerCase().startsWith(firstWord + ' '));
+        if (matchedWeekItem && matchedWeekItem[1]) {
+          results.push({
+            label: `Chuẩn Anh-Anh: ${matchedWeekItem[1]}`,
+            value: matchedWeekItem[1]
+          });
+        }
+
+        let approx = firstWord
+          .replace(/tion$/g, 'ʃən')
+          .replace(/sion$/g, 'ʒən')
+          .replace(/ture$/g, 'tʃər')
+          .replace(/ous$/g, 'əs')
+          .replace(/ful$/g, 'fəl')
+          .replace(/less$/g, 'ləs')
+          .replace(/ph/g, 'f')
+          .replace(/th/g, 'θ')
+          .replace(/sh/g, 'ʃ')
+          .replace(/ch/g, 'tʃ')
+          .replace(/ee|ea/g, 'iː')
+          .replace(/oo/g, 'ʊ')
+          .replace(/ar/g, 'ɑː')
+          .replace(/or/g, 'ɔː')
+          .replace(/er|ir|ur/g, 'ɜː')
+          .replace(/a/g, 'æ')
+          .replace(/e/g, 'e')
+          .replace(/i/g, 'ɪ')
+          .replace(/o/g, 'ɒ')
+          .replace(/u/g, 'ʌ');
+        const heuristicIpa = `/${approx}/ (UK)`;
+        if (!results.some((r) => r.value === heuristicIpa)) {
+          results.push({
+            label: `Gợi ý IPA Anh-Anh: ${heuristicIpa}`,
+            value: heuristicIpa
+          });
+        }
+
+        return results.slice(0, 3);
+      }
+
+      function updateUkIpaSuggestionsUI() {
+        const inputEl = document.getElementById('cardFront');
+        const statusEl = document.getElementById('ukIpaStatusText');
+        const chipsEl = document.getElementById('ukIpaSuggestionChips');
+        const ipaInput = document.getElementById('cardIpa');
+        const oxfordLink = document.getElementById('linkOxfordDict');
+        const cambridgeLink = document.getElementById('linkCambridgeDict');
+
+        const word = (inputEl?.value || '').trim();
+        const encoded = encodeURIComponent(word.toLowerCase().split(/\s+/)[0] || '');
+        if (oxfordLink) {
+          oxfordLink.href = encoded
+            ? `https://www.oxfordlearnersdictionaries.com/definition/english/${encoded}`
+            : 'https://www.oxfordlearnersdictionaries.com/';
+        }
+        if (cambridgeLink) {
+          cambridgeLink.href = encoded
+            ? `https://dictionary.cambridge.org/dictionary/english/${encoded}`
+            : 'https://dictionary.cambridge.org/dictionary/english/';
+        }
+
+        if (!chipsEl || !statusEl) return;
+        if (!word) {
+          statusEl.textContent = 'Nhập từ vựng tiếng Anh ở ô trên để xem gợi ý phiên âm chuẩn Anh-Anh.';
+          chipsEl.innerHTML = '';
+          return;
+        }
+
+        const suggestions = generateUkIpaSuggestions(word);
+        statusEl.textContent = `Gợi ý phiên âm Anh-Anh cho "${word}" (bấm để điền vào ô phiên âm):`;
+        chipsEl.innerHTML = suggestions
+          .map(
+            (s) => `
+          <button type="button" data-ipa="${escapeAttr(s.value)}" class="uk-ipa-chip px-2.5 py-1 rounded-xl bg-white hover:bg-indigo-600 text-indigo-800 hover:text-white border border-indigo-200 text-[11px] font-bold transition cursor-pointer">
+            ${escapeHtml(s.label)}
+          </button>
+        `
+          )
+          .join('');
+
+        chipsEl.querySelectorAll('.uk-ipa-chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (ipaInput) {
+              ipaInput.value = btn.getAttribute('data-ipa') || '';
+              ipaInput.focus();
+            }
+            showToast('Đã áp dụng phiên âm Anh-Anh');
+          });
+        });
+      }
+
+      function speakBritishEnglish(text, buttonEl = null) {
+        const cleanText = (text || '').trim();
+        if (!cleanText) {
+          showToast('Chưa có từ vựng để đọc', '🔇');
+          return;
+        }
+        if (!('speechSynthesis' in window)) {
+          showToast('Trình duyệt không hỗ trợ đọc văn bản', '⚠️');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(cleanText);
+          utterance.lang = 'en-GB';
+          utterance.rate = 0.92;
+
+          const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+          const ukVoice =
+            voices.find((v) => /en[-_]?GB/i.test(v.lang)) ||
+            voices.find((v) => /uk|british|daniel|arthur|serena|kate/i.test(v.name) && /en/i.test(v.lang)) ||
+            voices.find((v) => /^en/i.test(v.lang));
+          if (ukVoice) utterance.voice = ukVoice;
+
+          if (buttonEl) buttonEl.classList.add('speaking-ring');
+          utterance.onend = () => {
+            if (buttonEl) buttonEl.classList.remove('speaking-ring');
+          };
+          utterance.onerror = () => {
+            if (buttonEl) buttonEl.classList.remove('speaking-ring');
+          };
+
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          if (buttonEl) buttonEl.classList.remove('speaking-ring');
+          showToast('Không thể phát âm thanh lúc này', '⚠️');
+        }
+      }
+
+      function renderAvatarPicker() {
+        const grid = document.getElementById('avatarPickerGrid');
+        const ownerTopSelect = document.getElementById('ownerTopNewAvatar');
+        const grantSelect = document.getElementById('grantAvatarSelect');
+        const currentId = getCurrentAvatarId();
+
+        if (grid) {
+          grid.innerHTML = CARTOON_AVATARS.map((av) => {
+            const selected = av.id === currentId;
+            return `
+              <button type="button" data-avatar-id="${escapeAttr(av.id)}" class="avatar-choice-btn p-2 rounded-2xl border text-center transition cursor-pointer flex flex-col items-center gap-1 ${
+                selected
+                  ? 'bg-indigo-50 border-indigo-500 ring-2 ring-indigo-300'
+                  : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+              }">
+                <span class="text-2xl leading-none">${av.icon}</span>
+                <span class="text-[10px] font-bold text-slate-700 truncate w-full">${escapeHtml(av.name)}</span>
+              </button>
+            `;
+          }).join('');
+
+          grid.querySelectorAll('.avatar-choice-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const chosenId = btn.getAttribute('data-avatar-id') || 'fox';
+              if (currentUser) {
+                currentUser.avatarId = chosenId;
+                safeSetItem(STORAGE_KEYS.SESSION, currentUser);
+                accounts = accounts.map((a) => (a.username === currentUser.username ? { ...a, avatarId: chosenId } : a));
+                saveAccounts(accounts);
+              }
+              updateAuthUI();
+              renderAvatarPicker();
+              showToast('Đã cập nhật avatar hoạt hình');
+            });
+          });
+        }
+
+        const avatarOptionsHtml = CARTOON_AVATARS.map(
+          (av) => `<option value="${escapeAttr(av.id)}">${av.icon} ${escapeHtml(av.name)}</option>`
+        ).join('');
+        if (ownerTopSelect) ownerTopSelect.innerHTML = avatarOptionsHtml;
+        if (grantSelect) grantSelect.innerHTML = avatarOptionsHtml;
+      }
+
+      function showLoginError(message) {
+        const quickFeedback = document.getElementById('quickLoginFeedback');
+        const modalAlert = document.getElementById('modalLoginErrorAlert');
+        if (quickFeedback) quickFeedback.textContent = message;
+        if (modalAlert) {
+          modalAlert.textContent = message;
+          modalAlert.classList.remove('hidden');
+        }
+      }
+
+      function clearLoginError() {
+        const quickFeedback = document.getElementById('quickLoginFeedback');
+        const modalAlert = document.getElementById('modalLoginErrorAlert');
+        if (quickFeedback) quickFeedback.textContent = '';
+        if (modalAlert) {
+          modalAlert.textContent = '';
+          modalAlert.classList.add('hidden');
+        }
+      }
+
+      function performLogin(usernameRaw, passwordRaw) {
+        const username = (usernameRaw || '').trim();
+        const password = (passwordRaw || '').trim();
+        if (!username || !password) {
+          showLoginError('Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.');
+          return false;
+        }
+
+        accounts = loadAccounts();
+        const matched = accounts.find(
+          (acc) => acc.username.toLowerCase() === username.toLowerCase() && String(acc.password) === password
+        );
+
+        if (!matched) {
+          showLoginError('Sai tên đăng nhập hoặc mật khẩu. Vui lòng kiểm tra lại.');
+          showToast('Đăng nhập không thành công', '⚠️');
+          return false;
+        }
+
+        clearLoginError();
+        currentUser = {
+          username: matched.username,
+          role: matched.role || (matched.username === 'T.Huonie' ? 'owner' : 'user'),
+          avatarId: matched.avatarId || 'fox'
+        };
+        safeSetItem(STORAGE_KEYS.SESSION, currentUser);
+        closeAuthModal();
+        updateAuthUI();
+        renderAll();
+        switchTab('create');
+        showToast(`Xin chào ${currentUser.username}!`);
+        return true;
+      }
+
+      function performLogout() {
+        if (quizInProgress) {
+          voidQuizAttempt('Đã thoát hoặc đăng xuất khi đang làm bài');
+        }
+        currentUser = null;
+        safeRemoveItem(STORAGE_KEYS.SESSION);
+        activeTab = 'create';
+        updateAuthUI();
+        renderAll();
+        showToast('Đã đăng xuất khỏi phiên làm việc');
+      }
+
+      function updateAuthUI() {
+        accounts = loadAccounts();
+        const isLoggedIn = Boolean(currentUser && currentUser.username);
+        const ownerMode = isSiteOwner();
+        const activeAvatar = getAvatarById(getCurrentAvatarId());
+
+        const loginRequiredGate = document.getElementById('loginRequiredGate');
+        const authenticatedWrapper = document.getElementById('authenticatedContentWrapper');
+        const mainNav = document.querySelector('nav[aria-label="Điều hướng chính"]');
+        const mobileNav = document.getElementById('mobileNavBar');
+
+        if (loginRequiredGate) loginRequiredGate.classList.toggle('hidden', isLoggedIn);
+        if (authenticatedWrapper) authenticatedWrapper.classList.toggle('hidden', !isLoggedIn);
+        if (mainNav) {
+          mainNav.classList.toggle('hidden', !isLoggedIn);
+          mainNav.classList.toggle('lg:flex', isLoggedIn);
+        }
+        if (mobileNav) {
+          mobileNav.classList.toggle('hidden', !isLoggedIn);
+          mobileNav.classList.toggle('flex', isLoggedIn);
+        }
+
+        const headerAvatar = document.getElementById('headerAvatarIcon');
+        const activeBarAvatar = document.getElementById('activeBarAvatar');
+        if (headerAvatar) headerAvatar.textContent = activeAvatar.icon;
+        if (activeBarAvatar) activeBarAvatar.textContent = activeAvatar.icon;
+
+        const badge = document.getElementById('userSessionBadge');
+        const subtitle = document.getElementById('headerSubtitle');
+        const authLabel = document.getElementById('btnAuthLabel');
+        const quickLoginForm = document.getElementById('quickLoginForm');
+        const activeUserInfoBar = document.getElementById('activeUserInfoBar');
+        const activeUsernameDisplay = document.getElementById('activeUsernameDisplay');
+        const activeRoleBadge = document.getElementById('activeRoleBadge');
+
+        if (isLoggedIn) {
+          if (badge) {
+            badge.textContent = ownerMode ? 'Chủ trang web' : 'Thành viên';
+            badge.className = ownerMode
+              ? 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300'
+              : 'hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200';
+          }
+          if (subtitle) subtitle.textContent = `${activeAvatar.name} • Sẵn sàng học & kiểm tra`;
+          if (authLabel) authLabel.textContent = 'Hồ sơ';
+          if (quickLoginForm) quickLoginForm.classList.add('hidden');
+          if (activeUserInfoBar) {
+            activeUserInfoBar.classList.remove('hidden');
+            activeUserInfoBar.classList.add('flex');
+          }
+          if (activeUsernameDisplay) activeUsernameDisplay.textContent = currentUser.username;
+          if (activeRoleBadge) {
+            activeRoleBadge.textContent = ownerMode ? 'Chủ trang web' : 'Người dùng';
+          }
+        } else {
+          if (badge) {
+            badge.textContent = 'Chưa đăng nhập';
+            badge.className =
+              'hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 border border-amber-200';
+          }
+          if (subtitle) subtitle.textContent = 'Đăng nhập tài khoản để mở khóa nội dung học & kiểm tra';
+          if (authLabel) authLabel.textContent = 'Đăng nhập';
+          if (quickLoginForm) quickLoginForm.classList.remove('hidden');
+          if (activeUserInfoBar) {
+            activeUserInfoBar.classList.add('hidden');
+            activeUserInfoBar.classList.remove('flex');
+          }
+        }
+
+        const ownerTopConsole = document.getElementById('ownerTopConsole');
+        const btnQuickGrantOwner = document.getElementById('btnQuickGrantOwner');
+        const btnActiveBarGrant = document.getElementById('btnActiveBarGrant');
+        const navTabAccounts = document.getElementById('navTabAccounts');
+        const mobileNavTabAccounts = document.getElementById('mobileNavTabAccounts');
+        const modalOwnerGrantSection = document.getElementById('modalOwnerGrantSection');
+
+        if (ownerTopConsole) ownerTopConsole.classList.toggle('hidden', !ownerMode);
+        if (btnQuickGrantOwner) {
+          btnQuickGrantOwner.classList.toggle('hidden', !ownerMode);
+          btnQuickGrantOwner.classList.toggle('flex', ownerMode);
+        }
+        if (btnActiveBarGrant) btnActiveBarGrant.classList.toggle('hidden', !ownerMode);
+        if (navTabAccounts) navTabAccounts.classList.toggle('hidden', !ownerMode);
+        if (mobileNavTabAccounts) mobileNavTabAccounts.classList.toggle('hidden', !ownerMode);
+        if (modalOwnerGrantSection) modalOwnerGrantSection.classList.toggle('hidden', !ownerMode);
+
+        if (!ownerMode && activeTab === 'accounts') {
+          activeTab = 'create';
+        }
+        renderAvatarPicker();
+        if (ownerMode) renderOwnerManagement();
+      }
+
+      function openAuthModal() {
+        clearLoginError();
+        renderAvatarPicker();
+        const modal = document.getElementById('authModal');
+        if (modal) modal.classList.remove('hidden');
+      }
+
+      function closeAuthModal() {
+        const modal = document.getElementById('authModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function focusGrantUserSection() {
+        if (!isSiteOwner()) return;
+        switchTab('accounts');
+        const input = document.getElementById('grantUsernameInput') || document.getElementById('ownerTopNewUser');
+        if (input) {
+          input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => input.focus(), 140);
+        }
+      }
+
+      function switchTab(tabName) {
+        if (!currentUser || !currentUser.username) {
+          showToast('Vui lòng đăng nhập để truy cập nội dung trong trang web', '🔒');
+          const quickUser = document.getElementById('quickUsername');
+          if (quickUser) quickUser.focus();
+          return;
+        }
+        if (quizInProgress && tabName !== 'quiz') {
+          voidQuizAttempt('Đã rời khỏi giao diện làm bài kiểm tra');
+        }
+        if (tabName === 'accounts' && !isSiteOwner()) {
+          showToast('Chỉ tài khoản chủ trang web mới có quyền truy cập mục này', '🔒');
+          return;
+        }
+
+        activeTab = tabName;
+
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== `panel-${tabName}`);
+        });
+
+        document.querySelectorAll('nav .nav-tab').forEach((btn) => {
+          const isActive = btn.getAttribute('data-tab') === tabName;
+          btn.classList.toggle('bg-white', isActive);
+          btn.classList.toggle('text-indigo-700', isActive);
+          btn.classList.toggle('shadow-xs', isActive);
+          btn.classList.toggle('text-slate-600', !isActive);
+        });
+
+        document.querySelectorAll('#mobileNavBar .nav-tab').forEach((btn) => {
+          const isActive = btn.getAttribute('data-tab') === tabName;
+          btn.classList.toggle('bg-indigo-600', isActive);
+          btn.classList.toggle('text-white', isActive);
+          btn.classList.toggle('bg-slate-100', !isActive);
+          btn.classList.toggle('text-slate-700', !isActive);
+        });
+
+        if (tabName === 'study') renderStudyStage();
+        if (tabName === 'quiz') populateQuizSelectors();
+        if (tabName === 'progress') renderProgress();
+        if (tabName === 'reminders') renderReminders();
+        if (tabName === 'accounts' && isSiteOwner()) renderOwnerManagement();
+      }
+
+      function getDecksForFile(fileId) {
+        return decks
+          .filter((d) => d.fileId === fileId)
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+      }
+
+      function populateSelectors() {
+        const sortedFolders = [...folders].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const sortedFiles = [...files].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+        const targetFolderForFile = document.getElementById('targetFolderForFile');
+        if (targetFolderForFile) {
+          const prev = targetFolderForFile.value;
+          targetFolderForFile.innerHTML = sortedFolders
+            .map(
+              (f) =>
+                `<option value="${escapeAttr(f.id)}">${escapeHtml(f.name)} (${
+                  f.category === 'quiz' ? 'Bài kiểm tra' : 'Flashcard'
+                })</option>`
+            )
+            .join('');
+          if (prev && sortedFolders.some((f) => f.id === prev)) targetFolderForFile.value = prev;
+        }
+
+        const fileOptionHtml = sortedFiles
+          .map((fl) => {
+            const folder = folders.find((f) => f.id === fl.folderId);
+            const prefix = folder ? `${folder.name} / ` : '';
+            return `<option value="${escapeAttr(fl.id)}">${escapeHtml(prefix + fl.name)}</option>`;
+          })
+          .join('');
+
+        ['targetFileForDeck', 'cardTargetFile', 'docxTargetFile'].forEach((selectId) => {
+          const el = document.getElementById(selectId);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = fileOptionHtml;
+          if (prev && sortedFiles.some((fl) => fl.id === prev)) el.value = prev;
+        });
+
+        syncDeckSelectForFile('targetFileForDeck', 'newDeckName', false);
+        syncDeckSelectForFile('cardTargetFile', 'cardTargetDeck', false);
+        syncDeckSelectForFile('docxTargetFile', 'docxTargetDeck', false);
+
+        const allFileFilterHtml = `<option value="all">Tất cả tệp</option>${fileOptionHtml}`;
+        ['filterCardsFile', 'studyFilterFile'].forEach((selectId) => {
+          const el = document.getElementById(selectId);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = allFileFilterHtml;
+          if (prev && (prev === 'all' || sortedFiles.some((fl) => fl.id === prev))) el.value = prev;
+        });
+
+        syncFilterDeckSelect('filterCardsFile', 'filterCardsDeck');
+        syncFilterDeckSelect('studyFilterFile', 'studyFilterDeck');
+        populateQuizSelectors();
+      }
+
+      function syncDeckSelectForFile(fileSelectId, deckSelectId, includeAll) {
+        const fileSelect = document.getElementById(fileSelectId);
+        const deckSelect = document.getElementById(deckSelectId);
+        if (!fileSelect || !deckSelect) return;
+        const fileDecks = getDecksForFile(fileSelect.value);
+        const prev = deckSelect.value;
+        const baseOptions = fileDecks.map((d) => `<option value="${escapeAttr(d.id)}">${escapeHtml(d.name)}</option>`).join('');
+        deckSelect.innerHTML = includeAll
+          ? `<option value="all">Tất cả bộ từ vựng</option>${baseOptions}`
+          : baseOptions || `<option value="">Chưa có bộ từ vựng</option>`;
+        if (prev && fileDecks.some((d) => d.id === prev)) deckSelect.value = prev;
+      }
+
+      function syncFilterDeckSelect(fileFilterId, deckFilterId) {
+        const fileFilter = document.getElementById(fileFilterId);
+        const deckFilter = document.getElementById(deckFilterId);
+        if (!fileFilter || !deckFilter) return;
+        const prev = deckFilter.value;
+        const relevantDecks =
+          fileFilter.value === 'all'
+            ? [...decks].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+            : getDecksForFile(fileFilter.value);
+        deckFilter.innerHTML =
+          `<option value="all">Tất cả bộ từ vựng</option>` +
+          relevantDecks.map((d) => `<option value="${escapeAttr(d.id)}">${escapeHtml(d.name)}</option>`).join('');
+        if (prev && (prev === 'all' || relevantDecks.some((d) => d.id === prev))) deckFilter.value = prev;
+      }
+
+      function renderFolderTree() {
+        const container = document.getElementById('folderTreeContainer');
+        const badge = document.getElementById('totalFoldersFilesBadge');
+        if (badge) badge.textContent = `${files.length} tệp • ${decks.length} bộ`;
+        if (!container) return;
+
+        const sortedFolders = [...folders].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        if (!sortedFolders.length) {
+          container.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Chưa có thư mục nào.</p>`;
+          return;
+        }
+
+        container.innerHTML = sortedFolders
+          .map((folder, fIdx) => {
+            const folderFiles = files
+              .filter((fl) => fl.folderId === folder.id)
+              .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+            const filesHtml = folderFiles
+              .map((fl, flIdx) => {
+                const fileDecks = getDecksForFile(fl.id);
+                const decksHtml = fileDecks
+                  .map((dk) => {
+                    const count = cards.filter((c) => c.deckId === dk.id).length;
+                    return `
+                      <div class="flex items-center justify-between gap-1.5 px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200/70 text-[11px]">
+                        <span class="font-semibold text-slate-700 truncate">🏷️ ${escapeHtml(dk.name)} <span class="text-slate-400">(${count})</span></span>
+                        <button type="button" data-rename-deck="${escapeAttr(dk.id)}" class="text-indigo-600 hover:underline font-bold cursor-pointer shrink-0">Đổi tên</button>
+                      </div>
+                    `;
+                  })
+                  .join('');
+
+                return `
+                  <div class="ml-2 pl-2.5 border-l-2 border-indigo-200 space-y-1.5 py-1">
+                    <div class="flex items-center justify-between gap-1 text-xs">
+                      <span class="font-bold text-slate-800 truncate">
+                        ${fl.type === 'quiz' ? '📝' : '📄'} ${escapeHtml(fl.name)}
+                      </span>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <button type="button" data-move-file="${escapeAttr(fl.id)}" data-dir="up" ${flIdx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-35 text-[10px] font-bold cursor-pointer">↑</button>
+                        <button type="button" data-move-file="${escapeAttr(fl.id)}" data-dir="down" ${flIdx === folderFiles.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-35 text-[10px] font-bold cursor-pointer">↓</button>
+                        <button type="button" data-edit-file="${escapeAttr(fl.id)}" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold cursor-pointer">Sửa</button>
+                      </div>
+                    </div>
+                    <div class="space-y-1">${decksHtml}</div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2">
+                <div class="flex items-center justify-between gap-1.5">
+                  <div class="min-w-0">
+                    <span class="font-extrabold text-xs text-slate-900 truncate block">📁 ${escapeHtml(folder.name)}</span>
+                    <span class="text-[10px] font-semibold text-slate-500">${folder.category === 'quiz' ? 'Danh mục Kiểm tra' : 'Danh mục Flashcard'}</span>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-move-folder="${escapeAttr(folder.id)}" data-dir="up" ${fIdx === 0 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-35 text-[10px] font-bold cursor-pointer">↑</button>
+                    <button type="button" data-move-folder="${escapeAttr(folder.id)}" data-dir="down" ${fIdx === sortedFolders.length - 1 ? 'disabled' : ''} class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-35 text-[10px] font-bold cursor-pointer">↓</button>
+                    <button type="button" data-edit-folder="${escapeAttr(folder.id)}" class="px-1.5 py-0.5 rounded bg-amber-100 hover:bg-amber-200 text-amber-900 text-[10px] font-bold cursor-pointer">Sửa</button>
+                  </div>
+                </div>
+                <div class="space-y-1.5">${filesHtml || '<p class="text-[11px] text-slate-400 pl-2">Chưa có tệp trong thư mục</p>'}</div>
+              </div>
+            `;
+          })
+          .join('');
+
+        container.querySelectorAll('[data-move-folder]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            moveFolder(btn.getAttribute('data-move-folder'), btn.getAttribute('data-dir'));
+          });
+        });
+
+        container.querySelectorAll('[data-edit-folder]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openFolderPositionEditor(btn.getAttribute('data-edit-folder'));
+          });
+        });
+
+        container.querySelectorAll('[data-move-file]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            moveFileWithinFolder(btn.getAttribute('data-move-file'), btn.getAttribute('data-dir'));
+          });
+        });
+
+        container.querySelectorAll('[data-edit-file]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            openFilePositionEditor(btn.getAttribute('data-edit-file'));
+          });
+        });
+
+        container.querySelectorAll('[data-rename-deck]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            renameDeckPrompt(btn.getAttribute('data-rename-deck'));
+          });
+        });
+      }
+
+      function moveFolder(folderId, dir) {
+        const sorted = [...folders].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const idx = sorted.findIndex((f) => f.id === folderId);
+        if (idx === -1) return;
+        const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+        if (swapIdx < 0 || swapIdx >= sorted.length) return;
+        const temp = sorted[idx];
+        sorted[idx] = sorted[swapIdx];
+        sorted[swapIdx] = temp;
+        sorted.forEach((f, i) => {
+          f.order = i;
+        });
+        folders = sorted;
+        saveAllContent();
+        renderFolderTree();
+        populateSelectors();
+      }
+
+      function moveFileWithinFolder(fileId, dir) {
+        const file = files.find((fl) => fl.id === fileId);
+        if (!file) return;
+        const siblings = files
+          .filter((fl) => fl.folderId === file.folderId)
+          .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+        const idx = siblings.findIndex((fl) => fl.id === fileId);
+        if (idx === -1) return;
+        const swapIdx = dir === 'up' ? idx - 1 : idx + 1;
+        if (swapIdx < 0 || swapIdx >= siblings.length) return;
+        const temp = siblings[idx];
+        siblings[idx] = siblings[swapIdx];
+        siblings[swapIdx] = temp;
+        siblings.forEach((fl, i) => {
+          fl.order = i;
+        });
+        saveAllContent();
+        renderFolderTree();
+        populateSelectors();
+      }
+
+      function openFolderPositionEditor(folderId) {
+        const folder = folders.find((f) => f.id === folderId);
+        const box = document.getElementById('positionEditorBox');
+        const title = document.getElementById('positionEditorTitle');
+        const content = document.getElementById('positionEditorContent');
+        if (!folder || !box || !content) return;
+        if (title) title.textContent = `Chỉnh sửa thư mục: ${folder.name}`;
+        content.innerHTML = `
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tên thư mục</label>
+            <input id="editFolderNameInput" type="text" value="${escapeAttr(folder.name)}" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-amber-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Danh mục</label>
+            <select id="editFolderCatInput" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-amber-300">
+              <option value="flashcard" ${folder.category === 'flashcard' ? 'selected' : ''}>Flashcard</option>
+              <option value="quiz" ${folder.category === 'quiz' ? 'selected' : ''}>Bài kiểm tra</option>
+            </select>
+          </div>
+          <button id="btnSaveFolderEdit" type="button" class="w-full py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer">
+            Lưu thay đổi thư mục
+          </button>
+        `;
+        box.classList.remove('hidden');
+        document.getElementById('btnSaveFolderEdit').addEventListener('click', () => {
+          const newName = (document.getElementById('editFolderNameInput').value || '').trim();
+          const newCat = document.getElementById('editFolderCatInput').value;
+          if (!newName) return;
+          folder.name = newName;
+          folder.category = newCat;
+          saveAllContent();
+          box.classList.add('hidden');
+          renderFolderTree();
+          populateSelectors();
+          showToast('Đã cập nhật thư mục');
+        });
+      }
+
+      function openFilePositionEditor(fileId) {
+        const file = files.find((fl) => fl.id === fileId);
+        const box = document.getElementById('positionEditorBox');
+        const title = document.getElementById('positionEditorTitle');
+        const content = document.getElementById('positionEditorContent');
+        if (!file || !box || !content) return;
+        if (title) title.textContent = `Chuyển vị trí & sửa tệp: ${file.name}`;
+        const folderOpts = folders
+          .map((f) => `<option value="${escapeAttr(f.id)}" ${f.id === file.folderId ? 'selected' : ''}>${escapeHtml(f.name)}</option>`)
+          .join('');
+        content.innerHTML = `
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tên tệp</label>
+            <input id="editFileNameInput" type="text" value="${escapeAttr(file.name)}" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-amber-300" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Chuyển sang thư mục</label>
+            <select id="editFileFolderInput" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-amber-300">${folderOpts}</select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Loại tệp</label>
+            <select id="editFileTypeInput" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-amber-300">
+              <option value="flashcard" ${file.type === 'flashcard' ? 'selected' : ''}>Tệp Flashcard</option>
+              <option value="quiz" ${file.type === 'quiz' ? 'selected' : ''}>Tệp Kiểm tra</option>
+            </select>
+          </div>
+          <button id="btnSaveFileEdit" type="button" class="w-full py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold cursor-pointer">
+            Lưu vị trí tệp
+          </button>
+        `;
+        box.classList.remove('hidden');
+        document.getElementById('btnSaveFileEdit').addEventListener('click', () => {
+          const newName = (document.getElementById('editFileNameInput').value || '').trim();
+          const newFolderId = document.getElementById('editFileFolderInput').value;
+          const newType = document.getElementById('editFileTypeInput').value;
+          if (!newName) return;
+          file.name = newName;
+          file.folderId = newFolderId;
+          file.type = newType;
+          cards.forEach((c) => {
+            if (c.fileId === file.id) c.fileId = file.id;
+          });
+          saveAllContent();
+          box.classList.add('hidden');
+          renderFolderTree();
+          populateSelectors();
+          renderCardsList();
+          showToast('Đã chuyển vị trí tệp');
+        });
+      }
+
+      function renameDeckPrompt(deckId) {
+        const deck = decks.find((d) => d.id === deckId);
+        const box = document.getElementById('positionEditorBox');
+        const title = document.getElementById('positionEditorTitle');
+        const content = document.getElementById('positionEditorContent');
+        if (!deck || !box || !content) return;
+        if (title) title.textContent = `Đặt tên bộ từ vựng`;
+        content.innerHTML = `
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Tên mới cho bộ từ vựng</label>
+            <input id="editDeckNameInput" type="text" value="${escapeAttr(deck.name)}" class="w-full px-2.5 py-1.5 rounded-xl bg-white border border-amber-300" />
+          </div>
+          <button id="btnSaveDeckName" type="button" class="w-full py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">
+            Lưu tên bộ từ vựng
+          </button>
+        `;
+        box.classList.remove('hidden');
+        document.getElementById('btnSaveDeckName').addEventListener('click', () => {
+          const val = (document.getElementById('editDeckNameInput').value || '').trim();
+          if (!val) return;
+          deck.name = val;
+          saveAllContent();
+          box.classList.add('hidden');
+          renderFolderTree();
+          populateSelectors();
+          renderStudyStage();
+          showToast('Đã đổi tên bộ từ vựng');
+        });
+      }
+
+      function renderCardsList() {
+        const container = document.getElementById('cardsListContainer');
+        const clearBtn = document.getElementById('btnClearCardSearchFilter');
+        if (!container) return;
+
+        const fileFilter = document.getElementById('filterCardsFile')?.value || 'all';
+        const deckFilter = document.getElementById('filterCardsDeck')?.value || 'all';
+        const queryText = (document.getElementById('searchCardsInput')?.value || '').trim().toLowerCase();
+
+        // Chỉ hiển thị danh sách flashcard cụ thể khi người dùng tìm kiếm hoặc chọn bộ lọc cụ thể
+        const hasUserSelection = Boolean(queryText) || fileFilter !== 'all' || deckFilter !== 'all';
+
+        if (clearBtn) {
+          clearBtn.classList.toggle('hidden', !hasUserSelection);
+        }
+
+        if (!hasUserSelection) {
+          container.innerHTML = '';
+          container.classList.add('hidden');
+          container.classList.remove('grid');
+          return;
+        }
+
+        container.classList.remove('hidden');
+        container.classList.add('grid');
+
+        const filtered = cards.filter((c) => {
+          if (fileFilter !== 'all' && c.fileId !== fileFilter) return false;
+          if (deckFilter !== 'all' && c.deckId !== deckFilter) return false;
+          if (queryText) {
+            const hay = `${c.front || ''} ${c.back || ''} ${c.ipa || ''} ${c.example || ''}`.toLowerCase();
+            if (!hay.includes(queryText)) return false;
+          }
+          return true;
+        });
+
+        if (!filtered.length) {
+          container.innerHTML = `<p class="text-xs text-slate-400 col-span-2 py-6 text-center">Không tìm thấy flashcard phù hợp.</p>`;
+          return;
+        }
+
+        const shown = filtered.slice(0, 60);
+        container.innerHTML = shown
+          .map((c) => {
+            const deckObj = decks.find((d) => d.id === c.deckId);
+            return `
+              <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 flex flex-col justify-between gap-2">
+                <div class="space-y-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <span class="font-extrabold text-xs sm:text-sm text-slate-900">${escapeHtml(c.front)}</span>
+                      ${c.ipa ? `<span class="text-[11px] text-indigo-700 font-medium ml-1">${escapeHtml(c.ipa)}</span>` : ''}
+                    </div>
+                    <button type="button" data-speak-card="${escapeAttr(c.front)}" class="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-slate-200 text-[11px] font-bold text-indigo-700 cursor-pointer shrink-0">
+                      🔊 UK
+                    </button>
+                  </div>
+                  <p class="text-xs font-semibold text-slate-700">${escapeHtml(c.back)}</p>
+                  ${c.example ? `<p class="text-[11px] text-slate-500 italic line-clamp-1">${escapeHtml(c.example)}</p>` : ''}
+                </div>
+                <div class="flex items-center justify-between pt-1.5 border-t border-slate-200/70 text-[10px] sm:text-[11px]">
+                  <span class="text-slate-500 truncate">${escapeHtml(deckObj ? deckObj.name : 'Bộ chung')}</span>
+                  <button type="button" data-delete-card="${escapeAttr(c.id)}" class="text-rose-600 hover:underline font-bold cursor-pointer shrink-0">
+                    Xóa
+                  </button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        container.querySelectorAll('[data-speak-card]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            speakBritishEnglish(btn.getAttribute('data-speak-card'), btn);
+          });
+        });
+
+        container.querySelectorAll('[data-delete-card]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-delete-card');
+            cards = cards.filter((c) => c.id !== id);
+            saveAllContent();
+            renderCardsList();
+            populateSelectors();
+            showToast('Đã xóa flashcard');
+          });
+        });
+      }
+
+      function resetCardSearchAndFilters() {
+        const fileSel = document.getElementById('filterCardsFile');
+        const deckSel = document.getElementById('filterCardsDeck');
+        const searchInp = document.getElementById('searchCardsInput');
+        if (fileSel) fileSel.value = 'all';
+        syncFilterDeckSelect('filterCardsFile', 'filterCardsDeck');
+        if (searchInp) searchInp.value = '';
+        renderCardsList();
+      }
+
+      function buildStudyQueue() {
+        const fileVal = document.getElementById('studyFilterFile')?.value || 'all';
+        const deckVal = document.getElementById('studyFilterDeck')?.value || 'all';
+        const weekVal = document.getElementById('studyFilterWeek')?.value || 'all';
+
+        return cards.filter((c) => {
+          if (fileVal !== 'all' && c.fileId !== fileVal) return false;
+          if (deckVal !== 'all' && c.deckId !== deckVal) return false;
+          if (weekVal !== 'all' && c.week !== weekVal) return false;
+          return true;
+        });
+      }
+
+      function renderStudyStage() {
+        studyDeckQueue = buildStudyQueue();
+        if (studyIndex >= studyDeckQueue.length) studyIndex = 0;
+        studyIsFlipped = false;
+
+        const flipInner = document.getElementById('flashcard3D');
+        if (flipInner) flipInner.classList.remove('rotate-y-180');
+
+        const counterEl = document.getElementById('studyProgressCounter');
+        const deckLabelEl = document.getElementById('studyCurrentDeckLabel');
+        const frontWord = document.getElementById('studyFrontWord');
+        const frontIpa = document.getElementById('studyFrontIpa');
+        const frontExample = document.getElementById('studyFrontExample');
+        const backMeaning = document.getElementById('studyBackMeaning');
+        const backNote = document.getElementById('studyBackNote');
+
+        if (!studyDeckQueue.length) {
+          if (counterEl) counterEl.textContent = 'Thẻ 0 / 0';
+          if (deckLabelEl) deckLabelEl.textContent = '';
+          if (frontWord) frontWord.textContent = 'Chưa có thẻ phù hợp';
+          if (frontIpa) frontIpa.textContent = '';
+          if (frontExample) frontExample.textContent = '';
+          if (backMeaning) backMeaning.textContent = 'Hãy tạo thêm thẻ hoặc đổi bộ lọc';
+          if (backNote) backNote.classList.add('hidden');
+          return;
+        }
+
+        const item = studyDeckQueue[studyIndex];
+        const deckObj = decks.find((d) => d.id === item.deckId);
+
+        if (counterEl) counterEl.textContent = `Thẻ ${studyIndex + 1} / ${studyDeckQueue.length}`;
+        if (deckLabelEl) {
+          deckLabelEl.textContent = `${deckObj ? deckObj.name : ''} ${item.mastered ? '• Đã thuộc' : ''}`;
+        }
+        if (frontWord) frontWord.textContent = item.front || '';
+        if (frontIpa) frontIpa.textContent = item.ipa || '';
+        if (frontExample) frontExample.textContent = item.example ? `"${item.example}"` : '';
+        if (backMeaning) backMeaning.textContent = item.back || '';
+        if (backNote) {
+          if (item.note) {
+            backNote.textContent = `💡 Mẹo nhớ: ${item.note}`;
+            backNote.classList.remove('hidden');
+          } else {
+            backNote.classList.add('hidden');
+          }
+        }
+      }
+
+      function flipStudyCard() {
+        if (!studyDeckQueue.length) return;
+        studyIsFlipped = !studyIsFlipped;
+        const flipInner = document.getElementById('flashcard3D');
+        if (flipInner) flipInner.classList.toggle('rotate-y-180', studyIsFlipped);
+      }
+
+      function populateQuizSelectors() {
+        const fileSel = document.getElementById('quizSourceFile');
+        if (!fileSel) return;
+        const prev = fileSel.value;
+        fileSel.innerHTML =
+          `<option value="all">Tất cả tệp</option>` +
+          files.map((fl) => `<option value="${escapeAttr(fl.id)}">${escapeHtml(fl.name)}</option>`).join('');
+        if (prev && (prev === 'all' || files.some((fl) => fl.id === prev))) {
+          fileSel.value = prev;
+        } else if (files.some((fl) => fl.id === 'file_test_weekly')) {
+          fileSel.value = 'file_test_weekly';
+        }
+        syncFilterDeckSelect('quizSourceFile', 'quizSourceDeck');
+        updateQuizTimerPresetPreview();
+      }
+
+      function formatSeconds(sec) {
+        const clamped = Math.max(0, Number(sec) || 0);
+        const m = String(Math.floor(clamped / 60)).padStart(2, '0');
+        const s = String(clamped % 60).padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function updateQuizTimerPresetPreview() {
+        if (quizInProgress) return;
+        const presetVal = document.getElementById('quizPresetSelect')?.value || '10:480';
+        const [, secs] = presetVal.split(':').map(Number);
+        const timerEl = document.getElementById('quizTimerDisplay');
+        if (timerEl) timerEl.textContent = `⏱ ${formatSeconds(secs || 480)}`;
+      }
+
+      function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function startQuizAttempt() {
+        const fileVal = document.getElementById('quizSourceFile')?.value || 'all';
+        const deckVal = document.getElementById('quizSourceDeck')?.value || 'all';
+        const mode = document.getElementById('quizModeSelect')?.value || 'mcq';
+        const presetVal = document.getElementById('quizPresetSelect')?.value || '10:480';
+        const [requestedCount, durationSec] = presetVal.split(':').map(Number);
+
+        let pool = cards.filter((c) => {
+          if (fileVal !== 'all' && c.fileId !== fileVal) return false;
+          if (deckVal !== 'all' && c.deckId !== deckVal) return false;
+          return true;
+        });
+
+        if (pool.length < 2) {
+          pool = [...cards];
+        }
+        if (pool.length < 2) {
+          showToast('Cần ít nhất 2 từ vựng để tạo bài kiểm tra', '⚠️');
+          return;
+        }
+
+        const count = Math.min(requestedCount || 10, pool.length);
+        const selectedCards = shuffleArray(pool).slice(0, count);
+
+        quizQuestions = selectedCards.map((target, idx) => {
+          if (mode === 'essay') {
+            return {
+              id: `q_${idx}`,
+              type: 'essay',
+              prompt: `Nghĩa tiếng Việt: "${target.back}" ${target.ipa ? `(${target.ipa})` : ''}`,
+              hint: target.example ? `Gợi ý ví dụ: ${target.example}` : 'Gõ từ/cụm từ tiếng Anh tương ứng',
+              answer: target.front.trim()
+            };
+          }
+
+          const distractors = shuffleArray(pool.filter((x) => x.id !== target.id))
+            .slice(0, 3)
+            .map((x) => x.back);
+          while (distractors.length < 3) {
+            distractors.push('Đáp án tham khảo khác');
+          }
+          const options = shuffleArray([target.back, ...distractors]);
+          return {
+            id: `q_${idx}`,
+            type: mode,
+            prompt: target.front,
+            ipa: target.ipa || '',
+            options,
+            answer: target.back
+          };
+        });
+
+        quizInProgress = true;
+        quizCurrentIndex = 0;
+        quizAnswers = {};
+        quizTimeLeft = durationSec || 480;
+
+        const fileObj = files.find((f) => f.id === fileVal);
+        const deckObj = decks.find((d) => d.id === deckVal);
+        quizCurrentMeta = {
+          fileName: fileObj ? fileObj.name : 'Tất cả tệp',
+          deckName: deckObj ? deckObj.name : 'Tất cả bộ từ',
+          mode,
+          totalQuestions: quizQuestions.length
+        };
+        quizMonitorSessionId = startQuizMonitorSession(quizCurrentMeta);
+
+        document.getElementById('quizSetupPanel')?.classList.add('hidden');
+        document.getElementById('quizResultBox')?.classList.add('hidden');
+        document.getElementById('quizActiveStage')?.classList.remove('hidden');
+
+        if (quizTimerInterval) clearInterval(quizTimerInterval);
+        renderQuizQuestion();
+        updateQuizTimerDisplay();
+
+        quizTimerInterval = setInterval(() => {
+          quizTimeLeft -= 1;
+          updateQuizTimerDisplay();
+          if (quizTimeLeft <= 0) {
+            submitQuizAttempt(true);
+          }
+        }, 1000);
+      }
+
+      function updateQuizTimerDisplay() {
+        const timerEl = document.getElementById('quizTimerDisplay');
+        if (timerEl) timerEl.textContent = `⏱ ${formatSeconds(quizTimeLeft)}`;
+      }
+
+      function renderQuizQuestion() {
+        const container = document.getElementById('quizQuestionContainer');
+        const progressLabel = document.getElementById('quizProgressLabel');
+        const scoreLabel = document.getElementById('quizLiveScoreLabel');
+        const prevBtn = document.getElementById('btnPrevQuizQ');
+        const nextBtn = document.getElementById('btnNextQuizQ');
+        const submitBtn = document.getElementById('btnSubmitQuiz');
+        if (!container || !quizQuestions.length) return;
+
+        const q = quizQuestions[quizCurrentIndex];
+        const isLastQuestion = quizCurrentIndex === quizQuestions.length - 1;
+        if (prevBtn) prevBtn.disabled = quizCurrentIndex === 0;
+        if (nextBtn) nextBtn.classList.toggle('hidden', isLastQuestion);
+        if (submitBtn) submitBtn.classList.toggle('hidden', !isLastQuestion);
+
+        if (progressLabel) {
+          progressLabel.textContent = `Câu ${quizCurrentIndex + 1} / ${quizQuestions.length}`;
+        }
+        const currentScore = calculateQuizScore();
+        if (scoreLabel) {
+          scoreLabel.textContent = `Đúng hiện tại: ${currentScore} / ${quizQuestions.length}`;
+        }
+
+        if (q.type === 'essay') {
+          const val = quizAnswers[q.id] || '';
+          container.innerHTML = `
+            <div class="rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3 bg-slate-50/50">
+              <p class="text-sm sm:text-lg font-extrabold text-slate-900">${escapeHtml(q.prompt)}</p>
+              <p class="text-xs text-slate-500">${escapeHtml(q.hint)}</p>
+              <input id="essayAnswerInput" type="text" value="${escapeAttr(val)}" placeholder="Nhập từ vựng tiếng Anh..." class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          `;
+          const input = document.getElementById('essayAnswerInput');
+          if (input) {
+            input.addEventListener('input', () => {
+              quizAnswers[q.id] = input.value;
+              updateQuizMonitorSession(
+                quizMonitorSessionId,
+                { answeredCount: Object.keys(quizAnswers).filter((k) => String(quizAnswers[k] || '').trim()).length },
+                `Đang trả lời câu ${quizCurrentIndex + 1}`
+              );
+            });
+          }
+          return;
+        }
+
+        const picked = quizAnswers[q.id] || '';
+        container.innerHTML = `
+          <div class="rounded-2xl border border-slate-200 p-4 sm:p-5 space-y-3.5 bg-slate-50/50">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h3 class="text-lg sm:text-2xl font-extrabold text-slate-900">${escapeHtml(q.prompt)}</h3>
+                ${q.ipa ? `<p class="text-xs text-indigo-700 font-semibold">${escapeHtml(q.ipa)}</p>` : ''}
+              </div>
+              <button type="button" id="btnSpeakQuizWord" class="px-3 py-1.5 rounded-xl bg-white hover:bg-indigo-50 border border-slate-200 text-xs font-bold text-indigo-700 cursor-pointer shrink-0">
+                🔊 Đọc UK
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${q.options
+                .map((opt) => {
+                  const active = picked === opt;
+                  return `
+                    <button type="button" data-option-val="${escapeAttr(opt)}" class="quiz-opt-btn text-left p-3 rounded-2xl border text-xs sm:text-sm font-bold transition cursor-pointer ${
+                      active
+                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
+                        : 'bg-white hover:bg-indigo-50 text-slate-800 border-slate-200'
+                    }">
+                      ${escapeHtml(opt)}
+                    </button>
+                  `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('btnSpeakQuizWord')?.addEventListener('click', (e) => {
+          speakBritishEnglish(q.prompt, e.currentTarget);
+        });
+
+        container.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            quizAnswers[q.id] = btn.getAttribute('data-option-val') || '';
+            updateQuizMonitorSession(
+              quizMonitorSessionId,
+              {
+                answeredCount: Object.keys(quizAnswers).length,
+                score: calculateQuizScore()
+              },
+              `Đã chọn đáp án câu ${quizCurrentIndex + 1}`
+            );
+            renderQuizQuestion();
+          });
+        });
+      }
+
+      function calculateQuizScore() {
+        let correct = 0;
+        quizQuestions.forEach((q) => {
+          const userAns = String(quizAnswers[q.id] || '').trim().toLowerCase();
+          const expected = String(q.answer || '').trim().toLowerCase();
+          if (userAns && userAns === expected) correct += 1;
+        });
+        return correct;
+      }
+
+      function cleanupQuizTimersAndState() {
+        quizInProgress = false;
+        if (quizTimerInterval) {
+          clearInterval(quizTimerInterval);
+          quizTimerInterval = null;
+        }
+        document.getElementById('quizActiveStage')?.classList.add('hidden');
+        document.getElementById('quizSetupPanel')?.classList.remove('hidden');
+        updateQuizTimerPresetPreview();
+      }
+
+      function voidQuizAttempt(reasonText) {
+        if (!quizInProgress) return;
+        updateQuizMonitorSession(
+          quizMonitorSessionId,
+          { status: 'Không tính kết quả (Thoát bài)' },
+          `Bị hủy/không tính: ${reasonText}`
+        );
+        quizMonitorSessionId = null;
+        cleanupQuizTimersAndState();
+
+        const resultBox = document.getElementById('quizResultBox');
+        if (resultBox) {
+          resultBox.className = 'rounded-2xl border border-rose-300 bg-rose-50 p-4 sm:p-5 space-y-2 text-rose-950';
+          resultBox.innerHTML = `
+            <h3 class="text-sm sm:text-base font-extrabold">❌ Quá trình &amp; kết quả làm bài không được tính</h3>
+            <p class="text-xs sm:text-sm">${escapeHtml(reasonText)}. Do bạn rời khỏi giao diện làm bài kiểm tra, bài làm hiện tại đã bị hủy và không lưu kết quả.</p>
+          `;
+          resultBox.classList.remove('hidden');
+        }
+        showToast('Quá trình & kết quả không được tính do thoát giao diện làm bài', '⚠️');
+      }
+
+      function submitQuizAttempt(autoByTimeout = false) {
+        if (!quizInProgress) return;
+        const score = calculateQuizScore();
+        const total = quizQuestions.length;
+        const percent = total ? Math.round((score / total) * 100) : 0;
+
+        updateQuizMonitorSession(
+          quizMonitorSessionId,
+          {
+            score,
+            answeredCount: Object.keys(quizAnswers).filter((k) => String(quizAnswers[k] || '').trim()).length,
+            status: autoByTimeout ? 'Hết giờ - Tự động nộp bài' : 'Đã nộp hợp lệ'
+          },
+          autoByTimeout
+            ? `Hết thời gian làm bài — tự động nộp bài: ${score}/${total} (${percent}%)`
+            : `Hoàn thành bài kiểm tra: ${score}/${total} (${percent}%)`
+        );
+        quizMonitorSessionId = null;
+
+        quizHistory.unshift({
+          id: 'qh_' + Date.now(),
+          username: currentUser ? currentUser.username : 'Người dùng',
+          fileName: quizCurrentMeta?.fileName || '',
+          deckName: quizCurrentMeta?.deckName || '',
+          mode: quizCurrentMeta?.mode || 'mcq',
+          score,
+          total,
+          percent,
+          autoSubmitted: Boolean(autoByTimeout),
+          valid: true,
+          createdAt: new Date().toLocaleString('vi-VN')
+        });
+        saveQuizHistory();
+        cleanupQuizTimersAndState();
+
+        const resultBox = document.getElementById('quizResultBox');
+        if (resultBox) {
+          resultBox.className = 'rounded-2xl border border-emerald-300 bg-emerald-50 p-4 sm:p-5 space-y-2 text-emerald-950';
+          resultBox.innerHTML = `
+            <h3 class="text-sm sm:text-base font-extrabold">${
+              autoByTimeout ? '⏰ Hết thời gian — Hệ thống đã tự động nộp bài!' : '🎉 Kết quả bài kiểm tra hợp lệ:'
+            } ${score} / ${total} (${percent}%)</h3>
+            <p class="text-xs sm:text-sm">${
+              autoByTimeout ? 'Thời gian làm bài đã kết thúc và bài làm hiện tại của bạn đã được tự động ghi nhận.' : 'Bài làm của bạn đã được lưu vào phần <strong>Tiến trình</strong>.'
+            }</p>
+          `;
+          resultBox.classList.remove('hidden');
+        }
+        renderProgress();
+        showToast(
+          autoByTimeout ? `Hết giờ! Tự động nộp bài: ${score}/${total} câu đúng` : `Đã nộp bài: ${score}/${total} câu đúng`
+        );
+      }
+
+      function renderReminders() {
+        const container = document.getElementById('remindersListContainer');
+        const badge = document.getElementById('reminderBadgeCount');
+        const activeCount = reminders.filter((r) => r.enabled).length;
+        if (badge) badge.textContent = String(activeCount);
+        if (!container) return;
+
+        if (!reminders.length) {
+          container.innerHTML = `<p class="text-xs text-slate-400">Chưa có lịch nhắc nào.</p>`;
+          return;
+        }
+
+        container.innerHTML = reminders
+          .map(
+            (r) => `
+            <div class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200 bg-slate-50/70">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <input type="checkbox" data-toggle-rem="${escapeAttr(r.id)}" ${r.enabled ? 'checked' : ''} class="w-4 h-4 accent-indigo-600 cursor-pointer shrink-0" />
+                <div class="min-w-0">
+                  <p class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(r.title)}</p>
+                  <p class="text-[11px] text-slate-500">Giờ nhắc: <strong>${escapeHtml(r.time)}</strong></p>
+                </div>
+              </div>
+              <button type="button" data-del-rem="${escapeAttr(r.id)}" class="text-xs font-bold text-rose-600 hover:underline cursor-pointer shrink-0">
+                Xóa
+              </button>
+            </div>
+          `
+          )
+          .join('');
+
+        container.querySelectorAll('[data-toggle-rem]').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            const rem = reminders.find((x) => x.id === cb.getAttribute('data-toggle-rem'));
+            if (rem) {
+              rem.enabled = cb.checked;
+              saveReminders();
+              renderReminders();
+            }
+          });
+        });
+
+        container.querySelectorAll('[data-del-rem]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            reminders = reminders.filter((x) => x.id !== btn.getAttribute('data-del-rem'));
+            saveReminders();
+            renderReminders();
+          });
+        });
+      }
+
+      function renderProgress() {
+        const totalEl = document.getElementById('statTotalCards');
+        const masteredEl = document.getElementById('statMasteredCards');
+        const attemptsEl = document.getElementById('statQuizAttempts');
+        const historyEl = document.getElementById('quizHistoryContainer');
+
+        const userHistory = currentUser
+          ? quizHistory.filter((h) => h.valid && h.username === currentUser.username)
+          : [];
+
+        if (totalEl) totalEl.textContent = String(cards.length);
+        if (masteredEl) masteredEl.textContent = String(cards.filter((c) => c.mastered).length);
+        if (attemptsEl) attemptsEl.textContent = String(userHistory.length);
+
+        if (historyEl) {
+          if (!userHistory.length) {
+            historyEl.innerHTML = `<p class="text-slate-400">Chưa có bài kiểm tra hợp lệ nào được ghi nhận.</p>`;
+            return;
+          }
+          historyEl.innerHTML = userHistory
+            .map(
+              (h) => `
+              <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <div>
+                  <span class="font-extrabold text-slate-900">${escapeHtml(h.deckName || h.fileName || 'Bài kiểm tra')}</span>
+                  <span class="text-slate-500 ml-2">(${escapeHtml(h.createdAt)})</span>
+                </div>
+                <span class="px-2.5 py-1 rounded-full font-extrabold bg-emerald-100 text-emerald-800">
+                  ${h.score}/${h.total} (${h.percent}%)
+                </span>
+              </div>
+            `
+            )
+            .join('');
+        }
+      }
+
+      function grantNewUserAccount(usernameRaw, passwordRaw, avatarIdRaw) {
+        if (!isSiteOwner()) {
+          showToast('Chỉ tài khoản chủ trang web mới có thể cấp tài khoản', '🔒');
+          return false;
+        }
+        const username = (usernameRaw || '').trim();
+        const password = (passwordRaw || '').trim();
+        if (!username || !password) {
+          showToast('Vui lòng nhập đầy đủ tên tài khoản và mật khẩu', '⚠️');
+          return false;
+        }
+        accounts = loadAccounts();
+        if (accounts.some((a) => a.username.toLowerCase() === username.toLowerCase())) {
+          showToast('Tên tài khoản này đã tồn tại', '⚠️');
+          return false;
+        }
+        accounts.push({
+          username,
+          password,
+          role: 'user',
+          avatarId: avatarIdRaw || 'fox'
+        });
+        saveAccounts(accounts);
+        renderOwnerManagement();
+        showToast(`Đã cấp tài khoản "${username}"`);
+        return true;
+      }
+
+      function openResetUserPasswordBox(username) {
+        if (!isSiteOwner()) return;
+        const cleanUser = (username || '').trim();
+        if (!cleanUser) return;
+        targetResetPasswordUsername = cleanUser;
+        const box = document.getElementById('ownerResetPasswordBox');
+        const title = document.getElementById('ownerResetPasswordTitle');
+        const input = document.getElementById('ownerResetPasswordInput');
+        if (title) title.textContent = `Cấp mật khẩu mới cho tài khoản "${cleanUser}"`;
+        if (input) {
+          input.value = '';
+          if (box) box.classList.remove('hidden');
+          setTimeout(() => input.focus(), 60);
+        } else if (box) {
+          box.classList.remove('hidden');
+        }
+      }
+
+      function closeResetUserPasswordBox() {
+        targetResetPasswordUsername = '';
+        document.getElementById('ownerResetPasswordBox')?.classList.add('hidden');
+      }
+
+      function assignNewPasswordToUser(usernameRaw, newPasswordRaw) {
+        if (!isSiteOwner()) {
+          showToast('Chỉ tài khoản chủ trang web mới có quyền cấp mật khẩu', '🔒');
+          return false;
+        }
+        const targetUsername = (usernameRaw || '').trim();
+        const nextPassword = (newPasswordRaw || '').trim();
+        if (!targetUsername || !nextPassword) {
+          showToast('Vui lòng nhập mật khẩu mới hợp lệ', '⚠️');
+          return false;
+        }
+        accounts = loadAccounts();
+        const idx = accounts.findIndex((a) => a.username === targetUsername);
+        if (idx === -1) {
+          showToast('Không tìm thấy tài khoản người dùng', '⚠️');
+          return false;
+        }
+        accounts[idx] = {
+          ...accounts[idx],
+          password: nextPassword
+        };
+        saveAccounts(accounts);
+        closeResetUserPasswordBox();
+        renderOwnerManagement();
+        showToast(`Đã cấp mật khẩu mới cho "${targetUsername}"`);
+        return true;
+      }
+
+      function revokeUserAccount(usernameRaw) {
+        if (!isSiteOwner()) {
+          showToast('Chỉ tài khoản chủ trang web mới có quyền thu hồi tài khoản', '🔒');
+          return false;
+        }
+        const targetUsername = (usernameRaw || '').trim();
+        if (!targetUsername || targetUsername === 'T.Huonie') {
+          showToast('Không thể thu hồi tài khoản chủ trang web', '⚠️');
+          return false;
+        }
+        accounts = loadAccounts().filter((a) => a.username !== targetUsername);
+        saveAccounts(accounts);
+        if (targetResetPasswordUsername === targetUsername) {
+          closeResetUserPasswordBox();
+        }
+        if (currentUser && currentUser.username === targetUsername) {
+          performLogout();
+        } else {
+          renderOwnerManagement();
+        }
+        showToast(`Đã thu hồi tài khoản "${targetUsername}"`);
+        return true;
+      }
+
+      function renderOwnerManagement() {
+        if (!isSiteOwner()) return;
+        const listEl = document.getElementById('ownerAccountsList');
+        const monitorEl = document.getElementById('ownerQuizMonitorDetailed');
+
+        if (listEl) {
+          const userAccounts = accounts.filter((a) => a.username !== 'T.Huonie');
+          if (!userAccounts.length) {
+            listEl.innerHTML = `<p class="text-slate-500 col-span-2">Chưa có tài khoản người dùng nào được cấp.</p>`;
+          } else {
+            listEl.innerHTML = userAccounts
+              .map((acc) => {
+                const av = getAvatarById(acc.avatarId);
+                return `
+                  <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <span class="text-2xl leading-none shrink-0">${av.icon}</span>
+                      <div class="min-w-0">
+                        <p class="font-extrabold text-slate-900 truncate">${escapeHtml(acc.username)}</p>
+                        <p class="text-[11px] text-slate-500">${escapeHtml(av.name)}</p>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-reset-user-pass="${escapeAttr(acc.username)}" class="px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold cursor-pointer">
+                        Cấp mật khẩu mới
+                      </button>
+                      <button type="button" data-revoke-user="${escapeAttr(acc.username)}" class="px-2.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[11px] font-bold cursor-pointer">
+                        Thu hồi
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            listEl.querySelectorAll('[data-reset-user-pass]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                openResetUserPasswordBox(btn.getAttribute('data-reset-user-pass'));
+              });
+            });
+
+            listEl.querySelectorAll('[data-revoke-user]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                revokeUserAccount(btn.getAttribute('data-revoke-user'));
+              });
+            });
+          }
+        }
+
+        if (monitorEl) {
+          const monitorItems = loadQuizMonitor();
+          if (!monitorItems.length) {
+            monitorEl.innerHTML = `<p class="text-slate-400">Chưa có phiên làm bài kiểm tra nào được ghi nhận.</p>`;
+          } else {
+            monitorEl.innerHTML = monitorItems
+              .slice(0, 20)
+              .map((m) => {
+                const av = getAvatarById(m.avatarId);
+                const stepsHtml = (m.steps || [])
+                  .map((st) => `<li class="text-[11px] text-slate-600">• ${escapeHtml(st)}</li>`)
+                  .join('');
+                return `
+                  <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+                    <div class="flex flex-wrap items-center justify-between gap-1.5">
+                      <div class="flex items-center gap-2">
+                        <span class="text-lg leading-none">${av.icon}</span>
+                        <span class="font-extrabold text-slate-900">${escapeHtml(m.username)}</span>
+                        <span class="text-slate-500">• ${escapeHtml(m.deckName || m.fileName || 'Kiểm tra')}</span>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold bg-indigo-100 text-indigo-800">
+                        ${escapeHtml(m.status)} (${m.score}/${m.totalQuestions})
+                      </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500">Bắt đầu: ${escapeHtml(m.startedAt)} • Cập nhật: ${escapeHtml(m.updatedAt)}</p>
+                    <ul class="space-y-0.5 pl-1">${stepsHtml}</ul>
+                  </div>
+                `;
+              })
+              .join('');
+          }
+        }
+      }
+
+      function getEffectiveSiteUrl() {
+        if (customSiteUrl && String(customSiteUrl).trim()) {
+          return String(customSiteUrl).trim();
+        }
+        try {
+          if (window.location && window.location.href && window.location.href !== 'about:blank') {
+            return window.location.href;
+          }
+        } catch (err) {}
+        return 'https://vocabflow.local/app';
+      }
+
+      function normalizeSiteUrlInput(rawInput) {
+        const trimmed = String(rawInput || '').trim();
+        if (!trimmed) return '';
+        if (trimmed.startsWith('/')) {
+          try {
+            const origin =
+              window.location && window.location.origin && window.location.origin !== 'null'
+                ? window.location.origin
+                : 'https://vocabflow.local';
+            return `${origin}${trimmed}`;
+          } catch (err) {
+            return `https://vocabflow.local${trimmed}`;
+          }
+        }
+        if (/^https?:\/\//i.test(trimmed)) {
+          return trimmed;
+        }
+        return `https://${trimmed}`;
+      }
+
+      function applyCustomSiteUrl(nextUrlRaw) {
+        const normalized = normalizeSiteUrlInput(nextUrlRaw);
+        if (!normalized) {
+          showToast('Vui lòng nhập link web hợp lệ', '⚠️');
+          return false;
+        }
+        try {
+          const parsed = new URL(normalized);
+          if (!['http:', 'https:'].includes(parsed.protocol)) {
+            showToast('Chỉ hỗ trợ liên kết http hoặc https', '⚠️');
+            return false;
+          }
+          customSiteUrl = parsed.toString();
+          safeSetItem(STORAGE_KEYS.CUSTOM_SITE_URL, customSiteUrl);
+
+          let canonicalEl = document.querySelector('link[rel="canonical"]');
+          if (!canonicalEl) {
+            canonicalEl = document.createElement('link');
+            canonicalEl.rel = 'canonical';
+            document.head.appendChild(canonicalEl);
+          }
+          canonicalEl.href = customSiteUrl;
+
+          try {
+            if (
+              window.location &&
+              window.location.origin &&
+              parsed.origin === window.location.origin &&
+              !['file:', 'blob:'].includes(window.location.protocol)
+            ) {
+              window.history.replaceState(null, '', parsed.pathname + parsed.search + parsed.hash);
+            }
+          } catch (historyErr) {}
+
+          renderSiteLinkBadge();
+          showToast('Đã cập nhật link web');
+          return true;
+        } catch (err) {
+          showToast('Định dạng link web không hợp lệ', '⚠️');
+          return false;
+        }
+      }
+
+      function resetCustomSiteUrl() {
+        customSiteUrl = '';
+        safeRemoveItem(STORAGE_KEYS.CUSTOM_SITE_URL);
+        renderSiteLinkBadge();
+        showToast('Đã khôi phục link web mặc định');
+      }
+
+      function renderSiteLinkBadge() {
+        const badge = document.getElementById('currentSiteUrlBadge');
+        const input = document.getElementById('customSiteUrlInput');
+        const effective = getEffectiveSiteUrl();
+        if (badge) badge.textContent = effective;
+        if (input && document.activeElement !== input) {
+          input.value = customSiteUrl || effective;
+        }
+      }
+
+      function openSiteLinkModal() {
+        renderSiteLinkBadge();
+        const modal = document.getElementById('siteLinkModal');
+        const input = document.getElementById('customSiteUrlInput');
+        if (modal) modal.classList.remove('hidden');
+        if (input) {
+          input.value = customSiteUrl || getEffectiveSiteUrl();
+          setTimeout(() => input.focus(), 60);
+        }
+      }
+
+      function closeSiteLinkModal() {
+        const modal = document.getElementById('siteLinkModal');
+        if (modal) modal.classList.add('hidden');
+      }
+
+      function copyCurrentSiteLink() {
+        const targetLink = getEffectiveSiteUrl();
+        const helper = document.createElement('textarea');
+        helper.value = targetLink;
+        helper.setAttribute('readonly', '');
+        helper.style.position = 'fixed';
+        helper.style.opacity = '0';
+        document.body.appendChild(helper);
+        helper.select();
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(helper);
+        if (copied) {
+          showToast('Đã sao chép link web');
+        } else {
+          showToast('Không thể sao chép tự động, hãy copy trực tiếp từ ô nhập');
+        }
+      }
+
+      async function handleDocxFileImport(file) {
+        try {
+          let rawText = '';
+          if (file.name.toLowerCase().endsWith('.docx') && window.mammoth) {
+            const arrayBuffer = await file.arrayBuffer();
+            const res = await window.mammoth.extractRawText({ arrayBuffer });
+            rawText = res.value || '';
+          } else {
+            rawText = await file.text();
+          }
+          const lines = rawText
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean);
+          let added = 0;
+          const fileId = document.getElementById('cardTargetFile')?.value || files[0]?.id || '';
+          const deckId = document.getElementById('cardTargetDeck')?.value || '';
+          const week = document.getElementById('cardTargetWeek')?.value || '';
+
+          lines.forEach((line, idx) => {
+            const parts = line.split(/\s*[-–—|:]\s*/);
+            if (parts.length >= 2) {
+              const front = parts[0].trim();
+              const back = parts.slice(1).join(' - ').trim();
+              if (front && back) {
+                cards.unshift({
+                  id: 'imp_' + Date.now() + '_' + idx,
+                  fileId,
+                  deckId,
+                  week,
+                  front,
+                  ipa: '',
+                  back,
+                  example: '',
+                  note: '',
+                  mastered: false,
+                  createdAt: Date.now()
+                });
+                added += 1;
+              }
+            }
+          });
+          if (added > 0) {
+            saveAllContent();
+            renderCardsList();
+            renderStudyStage();
+            renderFolderTree();
+            showToast(`Đã nhập ${added} flashcard từ tệp`);
+          } else {
+            showToast('Không tìm thấy dòng cặp "Từ tiếng Anh - Nghĩa tiếng Việt"', '⚠️');
+          }
+        } catch (err) {
+          showToast('Không thể đọc tệp nhập vào', '⚠️');
+        }
+      }
+
+      function renderAll() {
+        updateAuthUI();
+        populateSelectors();
+        renderFolderTree();
+        renderCardsList();
+        renderStudyStage();
+        renderReminders();
+        renderProgress();
+        updateUkIpaSuggestionsUI();
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.getAttribute('data-tab');
+            if (tab) switchTab(tab);
+          });
+        });
+
+        bindSafeListener('btnToggleOwnerQuickForm', 'click', () => {
+          const form = document.getElementById('ownerTopGrantForm');
+          if (!form) return;
+          form.classList.toggle('hidden');
+          form.classList.toggle('grid');
+        });
+
+        bindSafeListener('btnToggleQuickPassword', 'click', () => {
+          const inp = document.getElementById('quickPassword');
+          const btn = document.getElementById('btnToggleQuickPassword');
+          if (!inp || !btn) return;
+          const nextType = inp.type === 'password' ? 'text' : 'password';
+          inp.type = nextType;
+          btn.textContent = nextType === 'password' ? 'Hiện' : 'Ẩn';
+        });
+
+        bindSafeListener('btnToggleModalPassword', 'click', () => {
+          const inp = document.getElementById('loginPassword');
+          const btn = document.getElementById('btnToggleModalPassword');
+          if (!inp || !btn) return;
+          const nextType = inp.type === 'password' ? 'text' : 'password';
+          inp.type = nextType;
+          btn.textContent = nextType === 'password' ? 'Hiện' : 'Ẩn';
+        });
+
+        bindSafeListener('quickLoginForm', 'submit', (e) => {
+          e.preventDefault();
+          performLogin(
+            document.getElementById('quickUsername')?.value,
+            document.getElementById('quickPassword')?.value
+          );
+        });
+
+        bindSafeListener('modalLoginForm', 'submit', (e) => {
+          e.preventDefault();
+          performLogin(
+            document.getElementById('loginUsername')?.value,
+            document.getElementById('loginPassword')?.value
+          );
+        });
+
+        bindSafeListener('btnLogout', 'click', performLogout);
+        bindSafeListener('btnOpenAuth', 'click', openAuthModal);
+        bindSafeListener('btnOpenFullAuthModal', 'click', openAuthModal);
+        bindSafeListener('btnGateOpenModal', 'click', openAuthModal);
+        bindSafeListener('btnOpenAvatarPicker', 'click', openAuthModal);
+        bindSafeListener('btnCloseAuthModal', 'click', closeAuthModal);
+
+        bindSafeListener('btnOpenSiteLinkModal', 'click', openSiteLinkModal);
+        bindSafeListener('btnCloseSiteLinkModal', 'click', closeSiteLinkModal);
+        bindSafeListener('btnCopySiteLink', 'click', copyCurrentSiteLink);
+        bindSafeListener('btnResetSiteLink', 'click', () => {
+          resetCustomSiteUrl();
+          closeSiteLinkModal();
+        });
+        bindSafeListener('siteLinkForm', 'submit', (e) => {
+          e.preventDefault();
+          const val = document.getElementById('customSiteUrlInput')?.value || '';
+          if (applyCustomSiteUrl(val)) {
+            closeSiteLinkModal();
+          }
+        });
+
+        bindSafeListener('btnQuickGrantOwner', 'click', focusGrantUserSection);
+        bindSafeListener('btnActiveBarGrant', 'click', focusGrantUserSection);
+        bindSafeListener('btnOpenManageAccountsTab', 'click', focusGrantUserSection);
+
+        bindSafeListener('ownerTopGrantForm', 'submit', (e) => {
+          e.preventDefault();
+          const u = document.getElementById('ownerTopNewUser')?.value;
+          const p = document.getElementById('ownerTopNewPass')?.value;
+          const av = document.getElementById('ownerTopNewAvatar')?.value;
+          if (grantNewUserAccount(u, p, av)) {
+            document.getElementById('ownerTopNewUser').value = '';
+            document.getElementById('ownerTopNewPass').value = '';
+          }
+        });
+
+        bindSafeListener('ownerGrantAccountForm', 'submit', (e) => {
+          e.preventDefault();
+          const u = document.getElementById('grantUsernameInput')?.value;
+          const p = document.getElementById('grantPasswordInput')?.value;
+          const av = document.getElementById('grantAvatarSelect')?.value;
+          if (grantNewUserAccount(u, p, av)) {
+            document.getElementById('grantUsernameInput').value = '';
+            document.getElementById('grantPasswordInput').value = '';
+          }
+        });
+
+        bindSafeListener('modalOwnerGrantForm', 'submit', (e) => {
+          e.preventDefault();
+          const u = document.getElementById('modalGrantUser')?.value;
+          const p = document.getElementById('modalGrantPass')?.value;
+          if (grantNewUserAccount(u, p, getCurrentAvatarId())) {
+            document.getElementById('modalGrantUser').value = '';
+            document.getElementById('modalGrantPass').value = '';
+          }
+        });
+
+        bindSafeListener('btnCloseResetPasswordBox', 'click', closeResetUserPasswordBox);
+
+        bindSafeListener('ownerResetPasswordForm', 'submit', (e) => {
+          e.preventDefault();
+          const nextPass = document.getElementById('ownerResetPasswordInput')?.value || '';
+          assignNewPasswordToUser(targetResetPasswordUsername, nextPass);
+        });
+
+        bindSafeListener('createFolderForm', 'submit', (e) => {
+          e.preventDefault();
+          const nameInput = document.getElementById('newFolderName');
+          const catInput = document.getElementById('newFolderCategory');
+          const name = (nameInput?.value || '').trim();
+          if (!name) return;
+          folders.push({
+            id: 'fld_' + Date.now(),
+            name,
+            category: catInput?.value || 'flashcard',
+            order: folders.length
+          });
+          saveAllContent();
+          if (nameInput) nameInput.value = '';
+          renderFolderTree();
+          populateSelectors();
+          showToast('Đã thêm thư mục mới');
+        });
+
+        bindSafeListener('createFileForm', 'submit', (e) => {
+          e.preventDefault();
+          const folderId = document.getElementById('targetFolderForFile')?.value;
+          const nameInput = document.getElementById('newFileName');
+          const typeInput = document.getElementById('newFileType');
+          const name = (nameInput?.value || '').trim();
+          if (!folderId || !name) return;
+          const newFileId = 'file_' + Date.now();
+          files.push({
+            id: newFileId,
+            folderId,
+            name,
+            type: typeInput?.value || 'flashcard',
+            order: files.length
+          });
+          decks.push({
+            id: 'deck_' + Date.now(),
+            fileId: newFileId,
+            name: `${name} - Bộ 1`,
+            order: 0
+          });
+          saveAllContent();
+          if (nameInput) nameInput.value = '';
+          renderFolderTree();
+          populateSelectors();
+          showToast('Đã tạo tệp mới');
+        });
+
+        bindSafeListener('createDeckForm', 'submit', (e) => {
+          e.preventDefault();
+          const fileId = document.getElementById('targetFileForDeck')?.value;
+          const nameInput = document.getElementById('newDeckName');
+          const deckName = (nameInput?.value || '').trim();
+          if (!fileId || !deckName) return;
+          const siblingCount = getDecksForFile(fileId).length;
+          decks.push({
+            id: 'deck_' + Date.now(),
+            fileId,
+            name: deckName,
+            order: siblingCount
+          });
+          saveAllContent();
+          if (nameInput) nameInput.value = '';
+          renderFolderTree();
+          populateSelectors();
+          showToast(`Đã tạo bộ từ vựng "${deckName}"`);
+        });
+
+        bindSafeListener('btnClosePositionEditor', 'click', () => {
+          document.getElementById('positionEditorBox')?.classList.add('hidden');
+        });
+
+        bindSafeListener('cardFront', 'input', updateUkIpaSuggestionsUI);
+        bindSafeListener('cardFront', 'change', updateUkIpaSuggestionsUI);
+
+        bindSafeListener('btnSpeakPreviewEn', 'click', (e) => {
+          speakBritishEnglish(document.getElementById('cardFront')?.value || '', e.currentTarget);
+        });
+
+        ['targetFileForDeck', 'cardTargetFile', 'docxTargetFile'].forEach((id) => {
+          bindSafeListener(id, 'change', () => populateSelectors());
+        });
+
+        bindSafeListener('createCardForm', 'submit', (e) => {
+          e.preventDefault();
+          const front = (document.getElementById('cardFront')?.value || '').trim();
+          const back = (document.getElementById('cardBack')?.value || '').trim();
+          if (!front || !back) return;
+          const ipa = (document.getElementById('cardIpa')?.value || '').trim();
+          const example = (document.getElementById('cardExample')?.value || '').trim();
+          const note = (document.getElementById('cardNote')?.value || '').trim();
+          const fileId = document.getElementById('cardTargetFile')?.value || files[0]?.id || '';
+          const deckId = document.getElementById('cardTargetDeck')?.value || '';
+          const week = document.getElementById('cardTargetWeek')?.value || '';
+
+          cards.unshift({
+            id: 'card_' + Date.now(),
+            fileId,
+            deckId,
+            week,
+            front,
+            ipa,
+            back,
+            example,
+            note,
+            mastered: false,
+            createdAt: Date.now()
+          });
+          saveAllContent();
+          e.target.reset();
+          updateUkIpaSuggestionsUI();
+          renderCardsList();
+          renderStudyStage();
+          renderFolderTree();
+          showToast('Đã lưu flashcard mới');
+        });
+
+        bindSafeListener('docxFileInput', 'change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) handleDocxFileImport(f);
+        });
+
+        ['filterCardsFile', 'filterCardsDeck', 'searchCardsInput'].forEach((id) => {
+          bindSafeListener(id, 'change', renderCardsList);
+          bindSafeListener(id, 'input', renderCardsList);
+        });
+        bindSafeListener('filterCardsFile', 'change', () => {
+          syncFilterDeckSelect('filterCardsFile', 'filterCardsDeck');
+          renderCardsList();
+        });
+        bindSafeListener('btnClearCardSearchFilter', 'click', resetCardSearchAndFilters);
+
+        ['studyFilterFile', 'studyFilterDeck', 'studyFilterWeek'].forEach((id) => {
+          bindSafeListener(id, 'change', () => {
+            if (id === 'studyFilterFile') syncFilterDeckSelect('studyFilterFile', 'studyFilterDeck');
+            studyIndex = 0;
+            renderStudyStage();
+          });
+        });
+
+        bindSafeListener('btnShuffleStudy', 'click', () => {
+          studyDeckQueue = shuffleArray(studyDeckQueue);
+          studyIndex = 0;
+          studyIsFlipped = false;
+          document.getElementById('flashcard3D')?.classList.remove('rotate-y-180');
+          renderStudyStage();
+          showToast('Đã trộn thứ tự thẻ');
+        });
+
+        bindSafeListener('flashcard3D', 'click', flipStudyCard);
+        bindSafeListener('btnFlipCard', 'click', flipStudyCard);
+
+        bindSafeListener('btnPrevCard', 'click', () => {
+          if (!studyDeckQueue.length) return;
+          studyIndex = (studyIndex - 1 + studyDeckQueue.length) % studyDeckQueue.length;
+          renderStudyStage();
+        });
+
+        bindSafeListener('btnNextCard', 'click', () => {
+          if (!studyDeckQueue.length) return;
+          studyIndex = (studyIndex + 1) % studyDeckQueue.length;
+          renderStudyStage();
+        });
+
+        bindSafeListener('btnMarkEasy', 'click', () => {
+          const current = studyDeckQueue[studyIndex];
+          if (!current) return;
+          const target = cards.find((c) => c.id === current.id);
+          if (target) target.mastered = true;
+          saveAllContent();
+          studyIndex = (studyIndex + 1) % studyDeckQueue.length;
+          renderStudyStage();
+          showToast('Đã đánh dấu đã thuộc');
+        });
+
+        bindSafeListener('btnMarkHard', 'click', () => {
+          const current = studyDeckQueue[studyIndex];
+          if (!current) return;
+          const target = cards.find((c) => c.id === current.id);
+          if (target) target.mastered = false;
+          saveAllContent();
+          studyIndex = (studyIndex + 1) % studyDeckQueue.length;
+          renderStudyStage();
+          showToast('Đã đánh dấu cần ôn thêm');
+        });
+
+        bindSafeListener('btnSpeakCardFront', 'click', (e) => {
+          e.stopPropagation();
+          const item = studyDeckQueue[studyIndex];
+          if (item) speakBritishEnglish(item.front, e.currentTarget);
+        });
+
+        bindSafeListener('btnSpeakCardBack', 'click', (e) => {
+          e.stopPropagation();
+          const item = studyDeckQueue[studyIndex];
+          if (item) speakBritishEnglish(item.front, e.currentTarget);
+        });
+
+        bindSafeListener('quizSourceFile', 'change', () => {
+          syncFilterDeckSelect('quizSourceFile', 'quizSourceDeck');
+        });
+        bindSafeListener('quizPresetSelect', 'change', updateQuizTimerPresetPreview);
+        bindSafeListener('btnStartQuiz', 'click', startQuizAttempt);
+        bindSafeListener('btnCancelQuiz', 'click', () => voidQuizAttempt('Đã bấm hủy bài kiểm tra'));
+        bindSafeListener('btnSubmitQuiz', 'click', () => submitQuizAttempt(false));
+
+        bindSafeListener('btnPrevQuizQ', 'click', () => {
+          if (!quizInProgress || quizCurrentIndex <= 0) return;
+          quizCurrentIndex -= 1;
+          renderQuizQuestion();
+        });
+
+        bindSafeListener('btnNextQuizQ', 'click', () => {
+          if (!quizInProgress || quizCurrentIndex >= quizQuestions.length - 1) return;
+          quizCurrentIndex += 1;
+          renderQuizQuestion();
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && quizInProgress) {
+            voidQuizAttempt('Đã chuyển tab hoặc ẩn cửa sổ làm bài');
+          }
+        });
+
+        window.addEventListener('beforeunload', () => {
+          if (quizInProgress) {
+            voidQuizAttempt('Đã rời khỏi trang khi đang làm bài');
+          }
+        });
+
+        bindSafeListener('createReminderForm', 'submit', (e) => {
+          e.preventDefault();
+          const titleEl = document.getElementById('reminderTitle');
+          const timeEl = document.getElementById('reminderTime');
+          const title = (titleEl?.value || '').trim();
+          const time = (timeEl?.value || '').trim();
+          if (!title || !time) return;
+          reminders.push({
+            id: 'rem_' + Date.now(),
+            title,
+            time,
+            enabled: true
+          });
+          saveReminders();
+          if (titleEl) titleEl.value = '';
+          renderReminders();
+          showToast('Đã thêm lịch nhắc ôn tập');
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        renderAll();
+        if (currentUser && currentUser.username) {
+          switchTab('create');
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
